@@ -1,0 +1,3214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>税案洞察 - 税务裁判文书AI智能分析平台</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+    <script>
+        if (typeof pdfjsLib !== 'undefined') {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f9fafb; color: #1f2937; }
+
+        .navbar { background: white; box-shadow: 0 1px 3px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 50; }
+        .navbar-inner { max-width: 1200px; margin: 0 auto; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; height: 64px; }
+        .logo { font-size: 20px; font-weight: bold; color: #1e40af; }
+        .nav-links { display: flex; gap: 8px; }
+        .nav-link { padding: 8px 16px; border: none; background: none; cursor: pointer; font-size: 14px; color: #6b7280; border-bottom: 2px solid transparent; transition: all 0.2s; }
+        .nav-link:hover { color: #374151; }
+        .nav-link.active { color: #1e40af; border-bottom-color: #1e40af; }
+
+        .hamburger { display: none; background: none; border: none; cursor: pointer; padding: 8px; }
+        .hamburger-icon { display: block; width: 24px; height: 2px; background: #374151; position: relative; }
+        .hamburger-icon::before, .hamburger-icon::after { content: ''; position: absolute; width: 24px; height: 2px; background: #374151; left: 0; }
+        .hamburger-icon::before { top: -7px; }
+        .hamburger-icon::after { top: 7px; }
+
+        .hero { background: linear-gradient(135deg, #eff6ff 0%, #e0e7ff 100%); padding: 80px 20px; text-align: center; }
+        .hero h1 { font-size: 48px; font-weight: bold; color: #111827; margin-bottom: 16px; }
+        .hero p { font-size: 18px; color: #6b7280; margin-bottom: 8px; }
+        .hero .subtitle { font-size: 16px; color: #9ca3af; font-style: italic; margin-bottom: 32px; }
+        .hero-buttons { display: flex; justify-content: center; gap: 16px; margin-bottom: 48px; }
+        .btn-primary { background: #1e40af; color: white; padding: 12px 24px; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+        .btn-primary:hover { background: #1d4ed8; }
+        .btn-primary:disabled { background: #93c5fd; cursor: not-allowed; }
+        .btn-secondary { background: white; color: #1e40af; padding: 12px 24px; border: 2px solid #1e40af; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .btn-secondary:hover { background: #eff6ff; }
+        .btn-small { padding: 8px 16px; font-size: 14px; }
+
+        .features { max-width: 1200px; margin: 0 auto; padding: 0 20px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: -40px; position: relative; z-index: 10; }
+        .feature-card { background: white; border-radius: 12px; padding: 24px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .feature-icon { font-size: 40px; margin-bottom: 16px; }
+        .feature-title { font-size: 16px; font-weight: 600; color: #1f2937; margin-bottom: 8px; }
+        .feature-desc { font-size: 14px; color: #6b7280; }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 32px 20px; }
+        .page-title { font-size: 24px; font-weight: bold; color: #111827; margin-bottom: 24px; }
+
+        .upload-area { background: white; border-radius: 12px; padding: 48px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 24px; }
+        .upload-border { border: 2px dashed #d1d5db; border-radius: 8px; padding: 48px; transition: all 0.2s; }
+        .upload-border:hover { border-color: #1e40af; background: #f8fafc; }
+        .upload-border.dragover { border-color: #1e40af; background: #eff6ff; }
+        .upload-icon { font-size: 48px; margin-bottom: 16px; }
+        .upload-text { color: #6b7280; margin-bottom: 8px; }
+        .upload-hint { color: #9ca3af; font-size: 14px; margin-bottom: 16px; }
+        .file-input { display: none; }
+        .file-label { background: #1e40af; color: white; padding: 10px 20px; border-radius: 6px; cursor: pointer; display: inline-block; }
+        .file-label:hover { background: #1d4ed8; }
+
+        .file-list { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 24px; }
+        .file-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #f9fafb; border-radius: 6px; margin-bottom: 8px; cursor: grab; transition: all 0.2s; }
+        .file-item:hover { background: #f3f4f6; }
+        .file-item.dragging { opacity: 0.5; background: #dbeafe; cursor: grabbing; }
+        .file-item.drag-over { border-top: 2px solid #1e40af; }
+        .file-info { display: flex; align-items: center; gap: 12px; }
+        .file-icon { font-size: 24px; }
+        .file-name { color: #374151; font-weight: 500; }
+        .file-size { color: #9ca3af; font-size: 12px; }
+        .file-status { display: flex; align-items: center; gap: 8px; }
+        .status-badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; }
+        .status-pending { background: #fef3c7; color: #92400e; }
+        .status-parsing { background: #dbeafe; color: #1e40af; }
+        .status-done { background: #d1fae5; color: #065f46; }
+        .status-error { background: #fef2f2; color: #dc2626; }
+        .file-remove { color: #ef4444; background: none; border: none; cursor: pointer; font-size: 14px; padding: 4px 8px; }
+        .file-remove:hover { color: #dc2626; }
+
+        .progress-bar { width: 100%; height: 8px; background: #e5e7eb; border-radius: 4px; margin-top: 16px; overflow: hidden; }
+        .progress-fill { height: 100%; background: #1e40af; border-radius: 4px; transition: width 0.3s; }
+
+        .preview-section { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 24px; }
+        .preview-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .preview-title { font-weight: 600; color: #1f2937; }
+        .preview-content { background: #f9fafb; border-radius: 8px; padding: 16px; max-height: 300px; overflow-y: auto; font-size: 14px; line-height: 1.6; color: #374151; white-space: pre-wrap; word-break: break-all; }
+        .preview-meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 16px; }
+        .meta-item { background: #f9fafb; padding: 12px; border-radius: 8px; }
+        .meta-label { font-size: 12px; color: #6b7280; margin-bottom: 4px; }
+        .meta-value { font-size: 16px; font-weight: 600; color: #1f2937; }
+
+        .results-table { width: 100%; border-collapse: collapse; }
+        .results-table th { background: #f9fafb; padding: 12px 16px; text-align: left; font-size: 12px; color: #6b7280; text-transform: uppercase; }
+        .results-table td { padding: 12px 16px; border-bottom: 1px solid #e5e7eb; font-size: 14px; }
+        .badge { padding: 4px 8px; border-radius: 9999px; font-size: 12px; font-weight: 600; }
+        .badge-red { background: #fef2f2; color: #dc2626; }
+        .badge-green { background: #f0fdf4; color: #16a34a; }
+        .badge-yellow { background: #fefce8; color: #ca8a04; }
+        .badge-blue { background: #dbeafe; color: #1e40af; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-bottom: 32px; }
+        .stat-card { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .stat-label { font-size: 14px; color: #6b7280; margin-bottom: 4px; }
+        .stat-value { font-size: 32px; font-weight: bold; }
+        .stat-primary { color: #1e40af; }
+        .stat-red { color: #dc2626; }
+        .stat-yellow { color: #ca8a04; }
+
+        .charts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; margin-bottom: 32px; }
+        .chart-card { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .chart-title { font-size: 16px; font-weight: 600; color: #1f2937; margin-bottom: 16px; }
+        .bar-item { display: flex; align-items: center; margin-bottom: 12px; }
+        .bar-label { width: 60px; font-size: 14px; color: #6b7280; }
+        .bar-track { flex: 1; height: 16px; background: #e5e7eb; border-radius: 8px; margin: 0 12px; overflow: hidden; }
+        .bar-fill { height: 100%; border-radius: 8px; transition: width 0.5s; }
+        .bar-fill-blue { background: #1e40af; }
+        .bar-fill-red { background: #ef4444; }
+        .bar-percent { width: 48px; font-size: 14px; color: #6b7280; text-align: right; }
+
+        .report-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .select-box { padding: 8px 16px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; }
+        .report-card { background: white; border-radius: 12px; padding: 48px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .report-title { font-size: 24px; font-weight: bold; text-align: center; margin-bottom: 8px; }
+        .report-subtitle { text-align: center; color: #6b7280; margin-bottom: 32px; }
+        .section-title { font-size: 18px; font-weight: 600; color: #1f2937; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb; margin-bottom: 16px; }
+        .overview-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 32px; }
+        .overview-item { background: #f9fafb; padding: 16px; border-radius: 8px; }
+        .overview-label { font-size: 14px; color: #6b7280; margin-bottom: 4px; }
+        .overview-value { font-size: 18px; font-weight: 600; color: #1f2937; }
+        .risk-item { display: flex; align-items: flex-start; margin-bottom: 16px; }
+        .risk-number { width: 32px; height: 32px; background: #fef2f2; color: #dc2626; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; margin-right: 12px; flex-shrink: 0; }
+        .risk-name { font-weight: 600; color: #1f2937; }
+        .risk-desc { font-size: 14px; color: #6b7280; }
+        .suggestion-item { display: flex; align-items: flex-start; margin-bottom: 12px; }
+        .suggestion-check { width: 24px; height: 24px; background: #f0fdf4; color: #16a34a; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; margin-right: 12px; flex-shrink: 0; }
+        .report-actions { display: flex; justify-content: center; gap: 16px; margin-top: 32px; padding-top: 24px; border-top: 1px solid #e5e7eb; }
+
+        .alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; }
+        .alert-info { background: #dbeafe; color: #1e40af; }
+        .alert-success { background: #d1fae5; color: #065f46; }
+        .alert-warning { background: #fef3c7; color: #92400e; }
+        .alert-error { background: #fef2f2; color: #dc2626; }
+
+        .loading-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,0.85); display: none; align-items: center; justify-content: center; z-index: 9999; flex-direction: column; gap: 16px; }
+        .loading-overlay.active { display: flex; }
+        .loading-spinner { width: 48px; height: 48px; border: 4px solid #e5e7eb; border-top-color: #1e40af; border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading-text { font-size: 16px; color: #374151; font-weight: 500; }
+
+        .pipeline-step { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+        .pipeline-step.active { font-weight: 600; }
+        .pipeline-step.done { color: #059669; }
+        .pipeline-step.pending { color: #9ca3af; }
+
+        .pagination { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 24px; padding: 16px; }
+        .pagination button { padding: 8px 12px; border: 1px solid #d1d5db; background: white; border-radius: 6px; cursor: pointer; font-size: 14px; transition: all 0.2s; }
+        .pagination button:hover:not(:disabled) { background: #eff6ff; border-color: #3b82f6; }
+        .pagination button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .pagination button.active { background: #1e40af; color: white; border-color: #1e40af; }
+        .pagination .page-info { font-size: 14px; color: #6b7280; }
+
+        @media (max-width: 768px) {
+            .features { grid-template-columns: repeat(2, 1fr); }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .charts-grid { grid-template-columns: 1fr; }
+            .overview-grid { grid-template-columns: 1fr; }
+            .hero h1 { font-size: 32px; }
+            .preview-meta { grid-template-columns: 1fr; }
+            .hamburger { display: block; }
+            .nav-links { display: none; position: absolute; top: 64px; left: 0; right: 0; background: white; flex-direction: column; padding: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); gap: 0; }
+            .nav-links.active { display: flex; }
+            .nav-link { padding: 12px 16px; border-bottom: 1px solid #f3f4f6; width: 100%; text-align: left; }
+            .navbar-inner { position: relative; }
+        }
+    </style>
+</head>
+<body>
+    <div id="app"></div>
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <div class="loading-text" id="loadingText">处理中...</div>
+    </div>
+
+    <script>
+        let currentPage = 'home';
+        let files = [];
+        let parsedDocuments = [];
+        let processing = false;
+        let selectedIndustry = '制造业';
+        let selectedDocIndex = -1;
+        let aiProcessing = false;
+        let db = null;
+        let casesDatabase = [];
+        let dbFilter = { industry: '', taxType: '', riskType: '', result: '' };
+        let dbSearchText = '';
+        let dbCurrentPage = 1;
+        const dbPageSize = 15;
+
+        let chartInstances = {
+            industry: null,
+            risk: null,
+            result: null,
+            amount: null
+        };
+
+        let pipeline = {
+            running: false,
+            step: 'idle',
+            total: 0,
+            current: 0,
+            parseSuccess: 0,
+            parseFail: 0,
+            aiSuccess: 0,
+            aiFail: 0,
+            savedNew: 0,
+            skippedDup: 0,
+            errors: []
+        };
+
+        function showLoading(text) {
+            const overlay = document.getElementById('loadingOverlay');
+            const loadingText = document.getElementById('loadingText');
+            if (overlay) overlay.classList.add('active');
+            if (loadingText) loadingText.textContent = text || '处理中...';
+        }
+
+        function hideLoading() {
+            const overlay = document.getElementById('loadingOverlay');
+            if (overlay) overlay.classList.remove('active');
+        }
+
+        const DB_NAME = 'TaxCaseInsightDB';
+        const DB_VERSION = 1;
+        const STORE_NAME = 'cases';
+
+        function initDatabase() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+                request.onerror = () => reject(request.error);
+
+                request.onsuccess = () => {
+                    db = request.result;
+                    loadCasesFromDB();
+                    resolve(db);
+                };
+
+                request.onupgradeneeded = (event) => {
+                    const database = event.target.result;
+                    if (!database.objectStoreNames.contains(STORE_NAME)) {
+                        const store = database.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+                        store.createIndex('industry', 'industry', { unique: false });
+                        store.createIndex('tax_type', 'tax_type', { unique: false });
+                        store.createIndex('risk_type', 'risk_type', { unique: false });
+                        store.createIndex('judgment_result', 'judgment_result', { unique: false });
+                        store.createIndex('case_id', 'case_id', { unique: false });
+                    }
+                };
+            });
+        }
+
+        function loadCasesFromDB() {
+            if (!db) return;
+            const transaction = db.transaction(STORE_NAME, 'readonly');
+            const store = transaction.objectStore(STORE_NAME);
+            const request = store.getAll();
+
+            request.onsuccess = () => {
+                casesDatabase = request.result;
+                render();
+            };
+        }
+
+        function refreshCasesDatabase() {
+            return new Promise((resolve, reject) => {
+                if (!db) {
+                    resolve();
+                    return;
+                }
+                const transaction = db.transaction(STORE_NAME, 'readonly');
+                const store = transaction.objectStore(STORE_NAME);
+                const request = store.getAll();
+
+                request.onsuccess = () => {
+                    casesDatabase = request.result;
+                    resolve();
+                };
+                request.onerror = () => {
+                    reject(request.error);
+                };
+            });
+        }
+
+        function saveCaseToDB(caseData) {
+            return new Promise((resolve, reject) => {
+                if (!db) {
+                    reject(new Error('数据库未初始化'));
+                    return;
+                }
+                try {
+                    const transaction = db.transaction(STORE_NAME, 'readwrite');
+                    const store = transaction.objectStore(STORE_NAME);
+                    const dataToSave = {
+                        case_id: caseData.case_id || '未知',
+                        case_type: caseData.case_type || '未知',
+                        plaintiff_type: caseData.plaintiff_type || '未知',
+                        industry: caseData.industry || '未知',
+                        tax_type: caseData.tax_type || '未知',
+                        dispute_focus: caseData.dispute_focus || '未知',
+                        tax_authority_action: caseData.tax_authority_action || '未知',
+                        judgment_result: caseData.judgment_result || '未知',
+                        loss_reason: caseData.loss_reason || '不适用',
+                        amount: caseData.amount || 0,
+                        risk_type: caseData.risk_type || '未知',
+                        key_laws: caseData.key_laws || '未知',
+                        judgment_date: caseData.judgment_date || '未知',
+                        court: caseData.court || '未知',
+                        source_file: caseData.source_file || '',
+                        full_text: caseData.full_text || '',
+                        created_at: new Date().toISOString()
+                    };
+                    const request = store.add(dataToSave);
+
+                    request.onsuccess = () => {
+                        loadCasesFromDB();
+                        resolve(request.result);
+                    };
+                    request.onerror = (event) => {
+                        reject(new Error('保存失败: ' + event.target.error));
+                    };
+                } catch (err) {
+                    reject(err);
+                }
+            });
+        }
+
+        async function saveAllToDatabase() {
+            const docsToSave = parsedDocuments.filter(d => d.aiResult);
+            if (docsToSave.length === 0) {
+                alert('没有可保存的AI提取结果，请先进行AI提取');
+                return;
+            }
+
+            let savedCount = 0;
+            let skippedCount = 0;
+
+            for (const doc of docsToSave) {
+                const caseId = doc.aiResult.case_id;
+                if (isDuplicateCase(caseId, doc.fileName)) {
+                    skippedCount++;
+                    continue;
+                }
+
+                try {
+                    await saveCaseToDB({
+                        ...doc.aiResult,
+                        source_file: doc.fileName,
+                        full_text: doc.fullText
+                    });
+                    savedCount++;
+                } catch (err) {
+                    console.error('保存失败:', err);
+                    skippedCount++;
+                }
+            }
+
+            alert(`保存完成：${savedCount} 条成功，${skippedCount} 条跳过`);
+            render();
+        }
+
+        function deleteCaseFromDB(id) {
+            return new Promise((resolve, reject) => {
+                if (!db) return;
+                const transaction = db.transaction(STORE_NAME, 'readwrite');
+                const store = transaction.objectStore(STORE_NAME);
+                const request = store.delete(id);
+
+                request.onsuccess = () => {
+                    loadCasesFromDB();
+                    resolve();
+                };
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        function clearDatabase() {
+            if (!confirm('确定要清空所有数据吗？此操作不可恢复。')) return;
+            if (!db) return;
+            const transaction = db.transaction(STORE_NAME, 'readwrite');
+            const store = transaction.objectStore(STORE_NAME);
+            const request = store.clear();
+            request.onsuccess = () => {
+                casesDatabase = [];
+                render();
+            };
+        }
+
+        function isDuplicateCase(caseId, sourceFile) {
+            if (caseId && caseId !== '未知' && caseId.length >= 5) {
+                return casesDatabase.some(c => c.case_id === caseId);
+            }
+
+            if (sourceFile) {
+                return casesDatabase.some(c => c.source_file === sourceFile);
+            }
+
+            return false;
+        }
+
+        async function autoProcessAll() {
+            if (files.length === 0) return;
+
+            const currentApi = getSelectedApi();
+            if (!currentApi.apiKey) {
+                alert('请先在"设置"页面配置API Key后再使用自动流水线');
+                return;
+            }
+
+            showLoading('正在准备处理...');
+
+            await refreshCasesDatabase();
+
+            pipeline = {
+                running: true,
+                step: 'parsing',
+                total: files.length,
+                current: 0,
+                parseSuccess: 0,
+                parseFail: 0,
+                aiSuccess: 0,
+                aiFail: 0,
+                savedNew: 0,
+                skippedDup: 0,
+                errors: []
+            };
+            parsedDocuments = [];
+            render();
+
+            for (let i = 0; i < files.length; i++) {
+                pipeline.current = i + 1;
+                pipeline.step = 'parsing';
+                showLoading(`正在解析文件 (${i + 1}/${files.length})...`);
+                render();
+                try {
+                    const result = await parseFile(files[i]);
+                    parsedDocuments.push(result);
+                    pipeline.parseSuccess++;
+                } catch (err) {
+                    parsedDocuments.push({
+                        fileName: files[i].name,
+                        fileSize: files[i].size,
+                        status: 'error',
+                        error: err.message,
+                        fullText: '',
+                        caseInfo: {},
+                        charCount: 0,
+                        wordCount: 0
+                    });
+                    pipeline.parseFail++;
+                    pipeline.errors.push(`解析失败 [${files[i].name}]: ${err.message}`);
+                }
+                render();
+            }
+
+            const docsToAnalyze = parsedDocuments.filter(d => d.status === 'done');
+            pipeline.total = docsToAnalyze.length;
+            pipeline.current = 0;
+            pipeline.step = 'analyzing';
+            render();
+
+            for (let i = 0; i < parsedDocuments.length; i++) {
+                if (parsedDocuments[i].status !== 'done') continue;
+
+                pipeline.current++;
+                pipeline.step = 'analyzing';
+                parsedDocuments[i].aiStatus = 'processing';
+                showLoading(`正在AI提取 (${pipeline.current}/${docsToAnalyze.length})...`);
+                render();
+
+                try {
+                    const aiResult = await callAIWithRetry(parsedDocuments[i].fullText);
+                    parsedDocuments[i].aiResult = aiResult;
+                    parsedDocuments[i].aiStatus = 'done';
+                    pipeline.aiSuccess++;
+                } catch (err) {
+                    parsedDocuments[i].aiStatus = 'error';
+                    parsedDocuments[i].aiError = err.message;
+                    pipeline.aiFail++;
+                    pipeline.errors.push(`AI提取失败 [${parsedDocuments[i].fileName}]: ${err.message}`);
+                }
+                render();
+            }
+
+            pipeline.step = 'saving';
+            pipeline.current = 0;
+            showLoading('正在保存到数据库...');
+            render();
+
+            const docsToSave = parsedDocuments.filter(d => d.aiResult);
+
+            for (let i = 0; i < docsToSave.length; i++) {
+                const doc = docsToSave[i];
+                pipeline.current = i + 1;
+                render();
+
+                try {
+                    const caseId = doc.aiResult.case_id;
+                    if (isDuplicateCase(caseId, doc.fileName)) {
+                        pipeline.skippedDup++;
+                        continue;
+                    }
+
+                    await saveCaseToDB({
+                        ...doc.aiResult,
+                        source_file: doc.fileName,
+                        full_text: doc.fullText
+                    });
+                    pipeline.savedNew++;
+                } catch (err) {
+                    pipeline.errors.push(`入库失败 [${doc.fileName}]: ${err.message}`);
+                }
+                render();
+            }
+
+            pipeline.step = 'done';
+            pipeline.running = false;
+            hideLoading();
+            render();
+        }
+
+        function exportToJSON() {
+            const dataStr = JSON.stringify(casesDatabase, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `税务案例库_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function exportToCSV() {
+            if (casesDatabase.length === 0) {
+                alert('没有数据可导出');
+                return;
+            }
+
+            const headers = ['案件编号', '案件类型', '原告类型', '行业', '涉及税种', '争议焦点', '税务机关处理', '判决结果', '败诉原因', '涉案金额(万)', '风险类型', '关键法条', '判决日期', '审理法院'];
+            const keys = ['case_id', 'case_type', 'plaintiff_type', 'industry', 'tax_type', 'dispute_focus', 'tax_authority_action', 'judgment_result', 'loss_reason', 'amount', 'risk_type', 'key_laws', 'judgment_date', 'court'];
+
+            let csv = '\uFEFF' + headers.join(',') + '\n';
+            casesDatabase.forEach(caseItem => {
+                const row = keys.map(key => {
+                    const val = caseItem[key] || '';
+                    return `"${String(val).replace(/"/g, '""')}"`;
+                });
+                csv += row.join(',') + '\n';
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `税务案例库_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function getFilteredCases() {
+            return casesDatabase.filter(c => {
+                if (dbFilter.industry && c.industry !== dbFilter.industry) return false;
+                if (dbFilter.taxType && c.tax_type !== dbFilter.taxType) return false;
+                if (dbFilter.riskType && c.risk_type !== dbFilter.riskType) return false;
+                if (dbFilter.result && c.judgment_result !== dbFilter.result) return false;
+                if (dbSearchText) {
+                    const searchLower = dbSearchText.toLowerCase();
+                    const searchableText = `${c.case_id} ${c.industry} ${c.tax_type} ${c.dispute_focus} ${c.risk_type} ${c.court}`.toLowerCase();
+                    if (!searchableText.includes(searchLower)) return false;
+                }
+                return true;
+            });
+        }
+
+        initDatabase();
+
+        document.addEventListener('click', (e) => {
+            const navLink = e.target.closest('.nav-link');
+            if (navLink && navLink.dataset.page) {
+                navigateTo(navLink.dataset.page);
+                return;
+            }
+
+            const fileRemove = e.target.closest('.file-remove');
+            if (fileRemove && fileRemove.dataset.index !== undefined) {
+                const index = parseInt(fileRemove.dataset.index);
+                files = files.filter((_, i) => i !== index);
+                parsedDocuments = parsedDocuments.filter((_, i) => i !== index);
+                render();
+                return;
+            }
+        });
+
+        document.addEventListener('change', (e) => {
+            if (e.target.id === 'industrySelect') {
+                selectedIndustry = e.target.value;
+                render();
+            }
+        });
+
+        let draggedFileIndex = null;
+
+        document.addEventListener('dragstart', (e) => {
+            const fileItem = e.target.closest('.file-item');
+            if (fileItem && fileItem.dataset.fileIndex !== undefined) {
+                draggedFileIndex = parseInt(fileItem.dataset.fileIndex);
+                fileItem.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'move';
+            }
+        });
+
+        document.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            const fileItem = e.target.closest('.file-item');
+            if (fileItem && fileItem.dataset.fileIndex !== undefined) {
+                e.dataTransfer.dropEffect = 'move';
+                document.querySelectorAll('.file-item.drag-over').forEach(el => el.classList.remove('drag-over'));
+                fileItem.classList.add('drag-over');
+            }
+        });
+
+        document.addEventListener('dragleave', (e) => {
+            const fileItem = e.target.closest('.file-item');
+            if (fileItem) {
+                fileItem.classList.remove('drag-over');
+            }
+        });
+
+        document.addEventListener('drop', (e) => {
+            e.preventDefault();
+            const fileItem = e.target.closest('.file-item');
+            if (fileItem && fileItem.dataset.fileIndex !== undefined && draggedFileIndex !== null) {
+                const targetIndex = parseInt(fileItem.dataset.fileIndex);
+                if (draggedFileIndex !== targetIndex) {
+                    const draggedFile = files[draggedFileIndex];
+                    const draggedDoc = parsedDocuments[draggedFileIndex];
+
+                    files.splice(draggedFileIndex, 1);
+                    files.splice(targetIndex, 0, draggedFile);
+
+                    if (parsedDocuments.length > 0) {
+                        const draggedDocItem = parsedDocuments[draggedFileIndex];
+                        parsedDocuments.splice(draggedFileIndex, 1);
+                        parsedDocuments.splice(targetIndex, 0, draggedDocItem);
+                    }
+
+                    render();
+                }
+            }
+            draggedFileIndex = null;
+            document.querySelectorAll('.file-item').forEach(el => {
+                el.classList.remove('dragging', 'drag-over');
+            });
+        });
+
+        document.addEventListener('dragend', (e) => {
+            draggedFileIndex = null;
+            document.querySelectorAll('.file-item').forEach(el => {
+                el.classList.remove('dragging', 'drag-over');
+            });
+        });
+
+        let apiConfigs = JSON.parse(localStorage.getItem('apiConfigs') || '[]');
+        let selectedApiIndex = parseInt(localStorage.getItem('selectedApiIndex') || '0');
+
+        if (apiConfigs.length === 0) {
+            apiConfigs.push({
+                name: '默认配置',
+                apiKey: '',
+                apiEndpoint: 'https://api.openai.com/v1',
+                model: 'gpt-3.5-turbo'
+            });
+        }
+
+        function saveApiConfigs() {
+            localStorage.setItem('apiConfigs', JSON.stringify(apiConfigs));
+            localStorage.setItem('selectedApiIndex', selectedApiIndex.toString());
+        }
+
+        function getSelectedApi() {
+            if (selectedApiIndex >= 0 && selectedApiIndex < apiConfigs.length) {
+                return apiConfigs[selectedApiIndex];
+            }
+            return apiConfigs[0];
+        }
+
+        function addApiConfig() {
+            apiConfigs.push({
+                name: `配置 ${apiConfigs.length + 1}`,
+                apiKey: '',
+                apiEndpoint: 'https://api.openai.com/v1',
+                model: 'gpt-3.5-turbo'
+            });
+            selectedApiIndex = apiConfigs.length - 1;
+            saveApiConfigs();
+            render();
+        }
+
+        function deleteApiConfig(index) {
+            if (apiConfigs.length <= 1) {
+                alert('至少保留一个API配置');
+                return;
+            }
+            apiConfigs.splice(index, 1);
+            if (selectedApiIndex >= apiConfigs.length) {
+                selectedApiIndex = apiConfigs.length - 1;
+            }
+            saveApiConfigs();
+            render();
+        }
+
+        function selectApiConfig(index) {
+            selectedApiIndex = index;
+            saveApiConfigs();
+            render();
+        }
+
+        const EXTRACTION_PROMPT = `你是一位专业的税务法律分析师。请从以下税务裁判文书中提取关键信息。
+
+## 提取要求：
+
+请仔细阅读全文，提取以下字段。如果文书中确实没有某个信息，填写"未知"，但请尽量从上下文中推断：
+
+1. **案件编号**（case_id）：判决书的完整案号，如"（2024）沪0118行初123号"
+2. **案件类型**（case_type）：从以下选择：行政诉讼/行政复议/民事诉讼/刑事诉讼/执行
+3. **原告类型**（plaintiff_type）：企业/个人/事业单位/行政机关/其他
+4. **原告行业**（industry）：根据案件描述中的企业经营范围、业务内容推断行业。从以下选择：制造业/房地产/零售业/服务业/建筑业/金融业/交通运输/信息技术/农林牧渔/其他
+5. **涉及税种**（tax_type）：增值税/企业所得税/个人所得税/土地增值税/消费税/印花税/房产税/城建税/其他
+6. **争议焦点**（dispute_focus）：用一句话概括核心争议问题
+7. **税务机关处理**（tax_authority_action）：税务局的具体行政行为（如：补税、罚款、加收滞纳金等）
+8. **判决结果**（judgment_result）：从以下选择：原告败诉/原告胜诉/部分胜诉/撤诉/调解/维持原判/驳回起诉/发回重审
+9. **败诉原因**（loss_reason）：从以下选择：程序瑕疵/实体违法/证据不足/超过时效/不适用
+10. **涉案金额**（amount）：争议金额，只填数字，单位为万元。如"150"表示150万元。无法确定填0
+11. **风险类型**（risk_type）：从以下选择：虚开发票/隐匿收入/虚增费用/关联交易/滥用优惠/偷税/逃避追缴欠税/骗取出口退税/其他
+12. **关键法条**（key_laws）：引用的主要法律条文，如"《税收征管法》第63条"
+13. **判决日期**（judgment_date）：判决书日期，格式为"YYYY-MM-DD"
+14. **审理法院**（court）：作出判决的法院全称
+
+## 输出格式：
+请严格按照以下JSON格式输出，不要输出任何其他文字、解释或markdown标记：
+{"case_id":"...","case_type":"...","plaintiff_type":"...","industry":"...","tax_type":"...","dispute_focus":"...","tax_authority_action":"...","judgment_result":"...","loss_reason":"...","amount":0,"risk_type":"...","key_laws":"...","judgment_date":"...","court":"..."}
+
+## 判决书内容：
+`;
+
+        function parseAIJson(content) {
+            let cleanContent = content.replace(/```json\s*/gi, '').replace(/```\s*/gi, '').trim();
+            cleanContent = cleanContent.replace(/^[^{]*/, '').replace(/[^}]*$/, '');
+
+            try {
+                return JSON.parse(cleanContent);
+            } catch (e) {}
+
+            const jsonMatch = cleanContent.match(/\{[\s\S]*\}/);
+            if (jsonMatch) {
+                try {
+                    return JSON.parse(jsonMatch[0]);
+                } catch (e) {
+                    let fixed = jsonMatch[0]
+                        .replace(/'/g, '"')
+                        .replace(/,\s*}/g, '}')
+                        .replace(/,\s*]/g, ']')
+                        .replace(/(\w+)\s*:/g, '"$1":')
+                        .replace(/""+/g, '"');
+                    try {
+                        return JSON.parse(fixed);
+                    } catch (e2) {}
+                }
+            }
+            return null;
+        }
+
+        function postProcessResult(result) {
+            if (!result || typeof result !== 'object') return null;
+            const fields = ['case_id', 'case_type', 'plaintiff_type', 'industry', 'tax_type', 'dispute_focus', 'tax_authority_action', 'judgment_result', 'loss_reason', 'risk_type', 'key_laws', 'judgment_date', 'court'];
+            for (const f of fields) {
+                if (result[f] && typeof result[f] === 'string') {
+                    result[f] = result[f].replace(/^["']+|["']+$/g, '').trim();
+                }
+            }
+            if (result.amount !== undefined) {
+                let amt = result.amount;
+                if (typeof amt === 'string') {
+                    amt = amt.replace(/[^0-9.]/g, '');
+                    result.amount = parseFloat(amt) || 0;
+                }
+            }
+            return result;
+        }
+
+        async function callAIWithRetry(text, maxRetries) {
+            maxRetries = maxRetries || 2;
+            let lastError = null;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const result = await callAI(text);
+                    return result;
+                } catch (err) {
+                    lastError = err;
+                    if (attempt < maxRetries) {
+                        await new Promise(r => setTimeout(r, 1000 * (attempt + 1)));
+                    }
+                }
+            }
+            throw lastError;
+        }
+
+        async function callAIForText(prompt, maxRetries) {
+            maxRetries = maxRetries || 2;
+            const currentApi = getSelectedApi();
+            if (!currentApi.apiKey) {
+                throw new Error('请先在"API设置"中配置API Key');
+            }
+            let lastError = null;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(`${currentApi.apiEndpoint}/chat/completions`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${currentApi.apiKey}`
+                        },
+                        body: JSON.stringify({
+                            model: currentApi.model,
+                            messages: [
+                                { role: 'user', content: prompt }
+                            ],
+                            temperature: 0.3,
+                            max_tokens: 3000
+                        })
+                    });
+                    if (!response.ok) {
+                        const error = await response.json().catch(() => ({}));
+                        throw new Error(error.error?.message || `API调用失败: ${response.status}`);
+                    }
+                    const data = await response.json();
+                    return data.choices[0].message.content;
+                } catch (err) {
+                    lastError = err;
+                    if (attempt < maxRetries) {
+                        await new Promise(r => setTimeout(r, 1000 * (attempt + 1)));
+                    }
+                }
+            }
+            throw lastError;
+        }
+
+        async function callAI(text) {
+            const currentApi = getSelectedApi();
+            if (!currentApi.apiKey) {
+                throw new Error('请先在"API设置"中配置API Key。您可以点击右上角的"⚙️ 设置"按钮进行配置。');
+            }
+
+            if (!currentApi.apiEndpoint) {
+                throw new Error('API Endpoint未配置，请在"设置"页面填写正确的API地址。');
+            }
+
+            if (!currentApi.model) {
+                throw new Error('模型名称未配置，请在"设置"页面填写模型名称，如"gpt-3.5-turbo"。');
+            }
+
+            const truncatedText = text;
+            const prompt = EXTRACTION_PROMPT + truncatedText;
+
+            let response;
+            try {
+                response = await fetch(`${currentApi.apiEndpoint}/chat/completions`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentApi.apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: currentApi.model,
+                        messages: [
+                            {
+                                role: 'system',
+                                content: '你是专业的税务法律分析师。请严格按照要求输出JSON格式，不要输出任何其他内容。只输出一个JSON对象，不要包含markdown代码块标记。'
+                            },
+                            {
+                                role: 'user',
+                                content: prompt
+                            }
+                        ],
+                        temperature: 0.1,
+                        max_tokens: 4000
+                    })
+                });
+            } catch (fetchErr) {
+                throw new Error(`网络请求失败，请检查：\n1. 网络连接是否正常\n2. API Endpoint地址是否正确（当前：${currentApi.apiEndpoint}）\n3. 是否开启了VPN/代理\n\n错误详情：${fetchErr.message}`);
+            }
+
+            if (!response.ok) {
+                const error = await response.json().catch(() => ({}));
+                const statusCode = response.status;
+                let errorMsg = '';
+
+                if (statusCode === 401) {
+                    errorMsg = 'API Key无效或已过期，请在"设置"页面检查并更新API Key。';
+                } else if (statusCode === 403) {
+                    errorMsg = 'API访问被拒绝，请检查API Key是否有权限访问该模型。';
+                } else if (statusCode === 404) {
+                    errorMsg = `API端点或模型未找到，请检查：\n1. API Endpoint是否正确\n2. 模型名称"${currentApi.model}"是否正确`;
+                } else if (statusCode === 429) {
+                    errorMsg = 'API调用频率超限，请稍后再试，或升级API配额。';
+                } else if (statusCode >= 500) {
+                    errorMsg = 'API服务暂时不可用，请稍后再试。';
+                } else {
+                    errorMsg = `API调用失败 (HTTP ${statusCode})`;
+                }
+
+                throw new Error(`${errorMsg}\n${error.error?.message || ''}`);
+            }
+
+            const data = await response.json();
+            const content = data.choices[0].message.content;
+
+            let result = parseAIJson(content);
+            result = postProcessResult(result);
+
+            if (result && typeof result === 'object') {
+                return {
+                    case_id: result.case_id || '未知',
+                    case_type: result.case_type || '未知',
+                    plaintiff_type: result.plaintiff_type || '未知',
+                    industry: result.industry || '未知',
+                    tax_type: result.tax_type || '未知',
+                    dispute_focus: result.dispute_focus || '未知',
+                    tax_authority_action: result.tax_authority_action || '未知',
+                    judgment_result: result.judgment_result || '未知',
+                    loss_reason: result.loss_reason || '不适用',
+                    amount: result.amount || 0,
+                    risk_type: result.risk_type || '未知',
+                    key_laws: result.key_laws || '未知',
+                    judgment_date: result.judgment_date || '未知',
+                    court: result.court || '未知'
+                };
+            }
+
+            throw new Error('AI返回的内容无法解析为有效的JSON格式。\n\n原始内容前200字：' + content.substring(0, 200));
+        }
+
+        async function extractWithAI(docIndex) {
+            if (!parsedDocuments[docIndex] || parsedDocuments[docIndex].status !== 'done') {
+                return;
+            }
+
+            aiProcessing = true;
+            render();
+
+            try {
+                const doc = parsedDocuments[docIndex];
+                const aiResult = await callAIWithRetry(doc.fullText);
+                parsedDocuments[docIndex].aiResult = aiResult;
+                parsedDocuments[docIndex].aiStatus = 'done';
+            } catch (err) {
+                parsedDocuments[docIndex].aiStatus = 'error';
+                parsedDocuments[docIndex].aiError = err.message;
+            }
+
+            aiProcessing = false;
+            render();
+        }
+
+        async function extractAllWithAI() {
+            const docsToProcess = parsedDocuments.filter(d => d.status === 'done' && !d.aiResult);
+            if (docsToProcess.length === 0) return;
+
+            aiProcessing = true;
+            render();
+
+            for (let i = 0; i < parsedDocuments.length; i++) {
+                if (parsedDocuments[i].status === 'done' && !parsedDocuments[i].aiResult) {
+                    try {
+                        parsedDocuments[i].aiStatus = 'processing';
+                        render();
+                        const aiResult = await callAIWithRetry(parsedDocuments[i].fullText);
+                        parsedDocuments[i].aiResult = aiResult;
+                        parsedDocuments[i].aiStatus = 'done';
+                    } catch (err) {
+                        parsedDocuments[i].aiStatus = 'error';
+                        parsedDocuments[i].aiError = err.message;
+                    }
+                    render();
+                }
+            }
+
+            aiProcessing = false;
+            render();
+        }
+
+        function useDemoData(docIndex) {
+            const demoResults = [
+                {
+                    case_id: '(2024)沪0118行初123号',
+                    case_type: '行政诉讼',
+                    plaintiff_type: '企业',
+                    industry: '制造业',
+                    tax_type: '增值税',
+                    dispute_focus: '虚开增值税专用发票认定',
+                    tax_authority_action: '补缴税款150万元，罚款300万元',
+                    judgment_result: '原告败诉',
+                    loss_reason: '实体违法',
+                    amount: 150,
+                    risk_type: '虚开发票',
+                    key_laws: '《中华人民共和国税收征收管理法》第六十三条',
+                    judgment_date: '2024-03-15',
+                    court: '上海市青浦区人民法院'
+                },
+                {
+                    case_id: '(2023)京0105行初456号',
+                    case_type: '行政诉讼',
+                    plaintiff_type: '企业',
+                    industry: '房地产',
+                    tax_type: '土地增值税',
+                    dispute_focus: '土地增值税清算时点争议',
+                    tax_authority_action: '补缴土地增值税800万元',
+                    judgment_result: '原告胜诉',
+                    loss_reason: '不适用',
+                    amount: 800,
+                    risk_type: '其他',
+                    key_laws: '《土地增值税暂行条例》第十条',
+                    judgment_date: '2023-11-20',
+                    court: '北京市朝阳区人民法院'
+                },
+                {
+                    case_id: '(2024)粤0305行初789号',
+                    case_type: '行政诉讼',
+                    plaintiff_type: '个人',
+                    industry: '零售业',
+                    tax_type: '个人所得税',
+                    dispute_focus: '个人所得税核定征收争议',
+                    tax_authority_action: '补缴个人所得税50万元，滞纳金15万元',
+                    judgment_result: '部分胜诉',
+                    loss_reason: '程序瑕疵',
+                    amount: 50,
+                    risk_type: '隐匿收入',
+                    key_laws: '《个人所得税法》第二条、第八条',
+                    judgment_date: '2024-06-10',
+                    court: '深圳市南山区人民法院'
+                }
+            ];
+
+            if (parsedDocuments[docIndex]) {
+                parsedDocuments[docIndex].aiResult = demoResults[docIndex % demoResults.length];
+                parsedDocuments[docIndex].aiStatus = 'done';
+                render();
+            }
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function extractTextFromDocx(arrayBuffer) {
+            return new Promise((resolve, reject) => {
+                if (typeof mammoth !== 'undefined') {
+                    mammoth.extractRawText({ arrayBuffer: arrayBuffer })
+                        .then(result => {
+                            const text = result.value.trim();
+                            if (text.length > 20) {
+                                resolve(text);
+                            } else {
+                                reject(new Error('文档内容过少，无法解析'));
+                            }
+                        })
+                        .catch(err => {
+                            fallbackDocxParse(arrayBuffer).then(resolve).catch(reject);
+                        });
+                } else {
+                    fallbackDocxParse(arrayBuffer).then(resolve).catch(reject);
+                }
+            });
+        }
+
+        function fallbackDocxParse(arrayBuffer) {
+            return new Promise((resolve, reject) => {
+                try {
+                    const uint8 = new Uint8Array(arrayBuffer);
+                    const signature = uint8[0] === 0x50 && uint8[1] === 0x4B;
+                    if (!signature) {
+                        reject(new Error('不是有效的docx文件格式'));
+                        return;
+                    }
+                    reject(new Error('文档解析库未加载，请检查网络连接后刷新页面'));
+                } catch (e) {
+                    reject(e);
+                }
+            });
+        }
+
+        async function extractTextFromPdf(arrayBuffer) {
+            if (typeof pdfjsLib === 'undefined') {
+                throw new Error('PDF解析库未加载，请检查网络连接');
+            }
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            let fullText = '';
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const textContent = await page.getTextContent();
+                const pageText = textContent.items.map(item => item.str).join(' ');
+                fullText += pageText + '\n';
+            }
+            return fullText.trim();
+        }
+
+        function extractTextFromTxt(arrayBuffer) {
+            const textDecoder = new TextDecoder('utf-8');
+            return Promise.resolve(textDecoder.decode(arrayBuffer));
+        }
+
+        function extractTextFromDoc(arrayBuffer) {
+            return new Promise((resolve, reject) => {
+                try {
+                    const view = new DataView(arrayBuffer);
+                    const uint8 = new Uint8Array(arrayBuffer);
+
+                    if (view.getUint32(0, true) !== 0xE011CFD0) {
+                        reject(new Error('不是有效的.doc文件格式'));
+                        return;
+                    }
+
+                    const sectorShift = view.getUint16(0x1E, true);
+                    const sectorSize = 1 << sectorShift;
+                    const dirSecID = view.getInt32(0x30, true);
+
+                    const fatSecIDs = [];
+                    for (let i = 0; i < 109; i++) {
+                        const secID = view.getInt32(0x4C + i * 4, true);
+                        if (secID >= 0) fatSecIDs.push(secID);
+                    }
+
+                    const fat = [];
+                    for (const secID of fatSecIDs) {
+                        const offset = (secID + 1) * sectorSize;
+                        for (let j = 0; j < sectorSize; j += 4) {
+                            if (offset + j + 4 <= uint8.length) {
+                                fat.push(view.getInt32(offset + j, true));
+                            }
+                        }
+                    }
+
+                    function readSectorChain(startSecID) {
+                        const data = [];
+                        let secID = startSecID;
+                        const visited = new Set();
+                        while (secID >= 0 && secID < fat.length && !visited.has(secID)) {
+                            visited.add(secID);
+                            const offset = (secID + 1) * sectorSize;
+                            for (let j = 0; j < sectorSize && offset + j < uint8.length; j++) {
+                                data.push(uint8[offset + j]);
+                            }
+                            secID = fat[secID];
+                        }
+                        return new Uint8Array(data);
+                    }
+
+                    function readDirEntries(dirData) {
+                        const entries = [];
+                        for (let i = 0; i + 128 <= dirData.length; i += 128) {
+                            const nameBytes = dirData.slice(i, i + 64);
+                            let name = '';
+                            for (let j = 0; j < 62; j += 2) {
+                                const code = nameBytes[j] | (nameBytes[j + 1] << 8);
+                                if (code === 0) break;
+                                name += String.fromCharCode(code);
+                            }
+                            const type = dirData[i + 0x42];
+                            const startSector = view.getInt32(0, true);
+                            const sv = new DataView(dirData.buffer, dirData.byteOffset + i, 128);
+                            const ss = sv.getInt32(0x74, true);
+                            const sz = sv.getInt32(0x78, true);
+                            if (name && type === 2) {
+                                entries.push({ name, startSector: ss, size: sz });
+                            }
+                        }
+                        return entries;
+                    }
+
+                    const dirData = readSectorChain(dirSecID);
+                    const entries = readDirEntries(dirData);
+                    const wordEntry = entries.find(e => e.name === 'WordDocument');
+
+                    if (!wordEntry) {
+                        const fallbackText = fallbackDocTextScan(uint8);
+                        if (fallbackText.length > 50) {
+                            resolve(fallbackText);
+                        } else {
+                            reject(new Error('无法找到WordDocument流'));
+                        }
+                        return;
+                    }
+
+                    const wordData = readSectorChain(wordEntry.startSector);
+                    const wordView = new DataView(wordData.buffer, wordData.byteOffset, wordData.byteLength);
+
+                    if (wordView.getUint16(0, true) !== 0xA5EC) {
+                        reject(new Error('无效的Word文档FIB'));
+                        return;
+                    }
+
+                    const flags = wordView.getUint16(0x0A, true);
+                    const fcMin = wordView.getUint32(0x18, true);
+                    const fcMac = wordView.getUint32(0x1C, true);
+
+                    const isComplex = (flags & 0x0004) !== 0;
+                    const isUnicode = (fcMin & 0x40000000) === 0;
+
+                    let actualFcMin = fcMin & 0x3FFFFFFF;
+                    let actualFcMac = fcMac & 0x3FFFFFFF;
+
+                    if (isComplex && !isUnicode) {
+                        actualFcMin = actualFcMin >>> 1;
+                        actualFcMac = actualFcMac >>> 1;
+                    }
+
+                    if (actualFcMin >= wordData.byteLength || actualFcMac <= actualFcMin || actualFcMac > wordData.byteLength) {
+                        reject(new Error('文本偏移量无效'));
+                        return;
+                    }
+
+                    const textBytes = wordData.slice(actualFcMin, actualFcMac);
+                    let text = '';
+
+                    if (isUnicode) {
+                        text = new TextDecoder('utf-16le').decode(textBytes);
+                    } else {
+                        text = new TextDecoder('utf-8').decode(textBytes);
+                    }
+
+                    text = text
+                        .replace(/HYPERLINK\s*"[^"]*"/g, '')
+                        .replace(/\x00/g, '')
+                        .replace(/\x07/g, '\n')
+                        .replace(/\x0D/g, '\n')
+                        .replace(/\x0A/g, '\n')
+                        .replace(/\x13[^\x14]*\x14/g, '')
+                        .replace(/\x15/g, '')
+                        .replace(/[\x01-\x08\x0B\x0C\x0E-\x1F]/g, '')
+                        .replace(/\n{3,}/g, '\n\n')
+                        .replace(/[ ]{2,}/g, ' ')
+                        .trim();
+
+                    if (text.length > 20) {
+                        resolve(text);
+                    } else {
+                        reject(new Error('提取的文本内容过少'));
+                    }
+                } catch (e) {
+                    reject(new Error('.doc格式解析失败: ' + e.message));
+                }
+            });
+        }
+
+        function fallbackDocTextScan(uint8) {
+            let text = '';
+            let buffer = '';
+
+            for (let i = 0; i < uint8.length - 1; i += 2) {
+                const code = (uint8[i + 1] << 8) | uint8[i];
+                if ((code >= 0x4E00 && code <= 0x9FFF) ||
+                    (code >= 0x3000 && code <= 0x303F) ||
+                    (code >= 0xFF00 && code <= 0xFFEF) ||
+                    (code >= 0x20 && code <= 0x7E)) {
+                    buffer += String.fromCharCode(code);
+                } else if (code === 0x0A || code === 0x0D) {
+                    if (buffer.length > 2) {
+                        text += buffer + '\n';
+                    }
+                    buffer = '';
+                } else {
+                    if (buffer.length > 5) {
+                        text += buffer + '\n';
+                    }
+                    buffer = '';
+                }
+            }
+
+            return text
+                .replace(/\n{3,}/g, '\n\n')
+                .replace(/[ ]{2,}/g, ' ')
+                .trim();
+        }
+
+        function cleanText(text) {
+            return text
+                .replace(/\r\n/g, '\n')
+                .replace(/\t/g, '  ')
+                .replace(/\n{3,}/g, '\n\n')
+                .replace(/[ ]{2,}/g, ' ')
+                .trim();
+        }
+
+        function extractCaseInfo(text) {
+            const info = {
+                caseId: '',
+                caseType: '行政诉讼',
+                court: '',
+                date: '',
+                parties: { plaintiff: '', defendant: '' },
+                amount: '',
+                keywords: []
+            };
+
+            const caseIdMatch = text.match(/[（(]\d{4}[）)][^\s]*号/);
+            if (caseIdMatch) info.caseId = caseIdMatch[0];
+
+            const courtMatch = text.match(/([\u4e00-\u9fa5]+人民法院)/);
+            if (courtMatch) info.court = courtMatch[1];
+
+            const dateMatch = text.match(/(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/);
+            if (dateMatch) info.date = `${dateMatch[1]}-${dateMatch[2].padStart(2,'0')}-${dateMatch[3].padStart(2,'0')}`;
+
+            const amountMatch = text.match(/(\d[\d,.]+)\s*万?元/);
+            if (amountMatch) info.amount = amountMatch[1];
+
+            const taxKeywords = ['增值税', '所得税', '发票', '虚开', '偷税', '逃税', '避税', '滞纳金', '罚款', '退税', '减免', '优惠', '稽查', '补税'];
+            info.keywords = taxKeywords.filter(kw => text.includes(kw));
+
+            return info;
+        }
+
+        function parseFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = async (e) => {
+                    try {
+                        let text = '';
+                        const ext = file.name.split('.').pop().toLowerCase();
+
+                        if (ext === 'txt') {
+                            text = extractTextFromTxt(e.target.result);
+                        } else if (ext === 'docx') {
+                            text = await extractTextFromDocx(e.target.result);
+                        } else if (ext === 'pdf') {
+                            text = await extractTextFromPdf(e.target.result);
+                        } else if (ext === 'doc') {
+                            text = await extractTextFromDoc(e.target.result);
+                        } else {
+                            throw new Error(`不支持的文件格式".${ext}"，请上传 .txt, .docx, .doc 或 .pdf 文件`);
+                        }
+
+                        text = cleanText(text);
+                        const caseInfo = extractCaseInfo(text);
+
+                        if (text.length < 50) {
+                            throw new Error('文档内容过少（少于50个字符），可能不是有效的裁判文书。请检查文件内容。');
+                        }
+
+                        resolve({
+                            fileName: file.name,
+                            fileSize: file.size,
+                            fileType: ext,
+                            fullText: text,
+                            caseInfo: caseInfo,
+                            charCount: text.length,
+                            wordCount: text.replace(/\s/g, '').length,
+                            status: 'done'
+                        });
+                    } catch (err) {
+                        reject(new Error(`文件"${file.name}"解析失败：${err.message}`));
+                    }
+                };
+                reader.onerror = () => reject(new Error(`文件"${file.name}"读取失败，请检查文件是否损坏或被占用。`));
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        async function parseAllFiles() {
+            if (files.length === 0) return;
+            processing = true;
+            parsedDocuments = [];
+            render();
+
+            for (let i = 0; i < files.length; i++) {
+                try {
+                    const result = await parseFile(files[i]);
+                    parsedDocuments.push(result);
+                } catch (err) {
+                    parsedDocuments.push({
+                        fileName: files[i].name,
+                        fileSize: files[i].size,
+                        fileType: files[i].name.split('.').pop().toLowerCase(),
+                        fullText: '',
+                        caseInfo: {},
+                        charCount: 0,
+                        wordCount: 0,
+                        status: 'error',
+                        error: err.message
+                    });
+                }
+                render();
+            }
+
+            processing = false;
+            render();
+        }
+
+        async function processFiles() {
+            if (files.length === 0) return;
+            processing = true;
+            parsedDocuments = [];
+            render();
+
+            for (let i = 0; i < files.length; i++) {
+                try {
+                    const result = await parseFile(files[i]);
+                    parsedDocuments.push(result);
+                } catch (err) {
+                    parsedDocuments.push({
+                        fileName: files[i].name,
+                        fileSize: files[i].size,
+                        status: 'error',
+                        error: err.message,
+                        fullText: '',
+                        caseInfo: {},
+                        charCount: 0,
+                        wordCount: 0
+                    });
+                }
+                render();
+            }
+
+            processing = false;
+            render();
+        }
+
+        function render() {
+            const app = document.getElementById('app');
+            app.innerHTML = renderNavbar() + renderPage();
+            bindEvents();
+        }
+
+        function renderNavbar() {
+            return `
+                <nav class="navbar">
+                    <div class="navbar-inner">
+                        <div class="logo">税案洞察</div>
+                        <button class="hamburger" onclick="toggleMobileMenu()">
+                            <span class="hamburger-icon"></span>
+                        </button>
+                        <div class="nav-links" id="navLinks">
+                            <button class="nav-link ${currentPage === 'home' ? 'active' : ''}" data-page="home">首页</button>
+                            <button class="nav-link ${currentPage === 'upload' ? 'active' : ''}" data-page="upload">上传文书</button>
+                            <button class="nav-link ${currentPage === 'database' ? 'active' : ''}" data-page="database">🗄️ 案例库 (${casesDatabase.length})</button>
+                            <button class="nav-link ${currentPage === 'analysis' ? 'active' : ''}" data-page="analysis">数据分析</button>
+                            <button class="nav-link ${currentPage === 'report' ? 'active' : ''}" data-page="report">风险报告</button>
+                            <button class="nav-link ${currentPage === 'regression' ? 'active' : ''}" data-page="regression">📊 实证分析</button>
+                            <button class="nav-link ${currentPage === 'settings' ? 'active' : ''}" data-page="settings">⚙️ 设置</button>
+                        </div>
+                    </div>
+                </nav>
+            `;
+        }
+
+        function toggleMobileMenu() {
+            const navLinks = document.getElementById('navLinks');
+            if (navLinks) {
+                navLinks.classList.toggle('active');
+            }
+        }
+
+        function renderPage() {
+            switch(currentPage) {
+                case 'home': return renderHome();
+                case 'upload': return renderUpload();
+                case 'database': return renderDatabase();
+                case 'analysis': return renderAnalysis();
+                case 'report': return renderReport();
+                case 'regression': return renderRegression();
+                case 'settings': return renderSettings();
+                default: return renderHome();
+            }
+        }
+
+        function renderHome() {
+            return `
+                <div class="hero">
+                    <h1>税案洞察</h1>
+                    <p>税务裁判文书AI智能分析平台</p>
+                    <div class="subtitle">"从海量判决书中，用AI提炼行业税务风险规律"</div>
+                    <div class="hero-buttons">
+                        <button class="btn-primary" onclick="navigateTo('upload')">开始分析</button>
+                        <button class="btn-secondary" onclick="navigateTo('analysis')">查看案例库</button>
+                    </div>
+                </div>
+                <div class="features">
+                    <div class="feature-card">
+                        <div class="feature-icon">📊</div>
+                        <div class="feature-title">批量解析</div>
+                        <div class="feature-desc">支持批量上传裁判文书，AI自动提取关键信息</div>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">🗄️</div>
+                        <div class="feature-title">案例库</div>
+                        <div class="feature-desc">结构化存储案例数据，支持多维度查询</div>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">📈</div>
+                        <div class="feature-title">实证分析</div>
+                        <div class="feature-desc">数据可视化展示，发现行业风险规律</div>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">📋</div>
+                        <div class="feature-title">风险报告</div>
+                        <div class="feature-desc">按行业生成专业税务风险分析报告</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPipelineProgress() {
+            if (!pipeline.running && pipeline.step === 'idle') return '';
+
+            const stepLabels = { parsing: '📄 文本解析', analyzing: '🤖 AI智能提取', saving: '💾 自动入库', done: '✅ 处理完成' };
+            const stepColors = { parsing: '#3b82f6', analyzing: '#8b5cf6', saving: '#059669', done: '#10b981' };
+
+            const steps = ['parsing', 'analyzing', 'saving'];
+            const currentIdx = steps.indexOf(pipeline.step);
+            const progressPercent = pipeline.step === 'done' ? 100
+                : pipeline.total > 0 ? Math.round((currentIdx * 100 + (pipeline.current / pipeline.total) * 100) / steps.length)
+                : 0;
+
+            let resultHtml = '';
+            if (pipeline.step === 'done' || pipeline.step === 'saving') {
+                resultHtml = `
+                    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:16px;">
+                        <div style="text-align:center;padding:12px;background:#f0fdf4;border-radius:8px;">
+                            <div style="font-size:20px;font-weight:bold;color:#059669;">${pipeline.parseSuccess}</div>
+                            <div style="font-size:12px;color:#6b7280;">解析成功</div>
+                        </div>
+                        <div style="text-align:center;padding:12px;background:#fef2f2;border-radius:8px;">
+                            <div style="font-size:20px;font-weight:bold;color:#dc2626;">${pipeline.parseFail}</div>
+                            <div style="font-size:12px;color:#6b7280;">解析失败</div>
+                        </div>
+                        <div style="text-align:center;padding:12px;background:#f5f3ff;border-radius:8px;">
+                            <div style="font-size:20px;font-weight:bold;color:#7c3aed;">${pipeline.aiSuccess}</div>
+                            <div style="font-size:12px;color:#6b7280;">AI提取成功</div>
+                        </div>
+                        <div style="text-align:center;padding:12px;background:#ecfdf5;border-radius:8px;">
+                            <div style="font-size:20px;font-weight:bold;color:#059669;">${pipeline.savedNew}</div>
+                            <div style="font-size:12px;color:#6b7280;">新增入库</div>
+                        </div>
+                        <div style="text-align:center;padding:12px;background:#fefce8;border-radius:8px;">
+                            <div style="font-size:20px;font-weight:bold;color:#ca8a04;">${pipeline.skippedDup}</div>
+                            <div style="font-size:12px;color:#6b7280;">去重跳过</div>
+                        </div>
+                    </div>
+                    ${pipeline.errors.length > 0 ? `
+                        <div style="margin-top:12px;padding:12px;background:#fef2f2;border-radius:8px;max-height:120px;overflow-y:auto;">
+                            <div style="font-weight:600;color:#dc2626;margin-bottom:8px;">⚠️ 错误详情 (${pipeline.errors.length})</div>
+                            ${pipeline.errors.map(e => `<div style="font-size:12px;color:#991b1b;margin-bottom:4px;">${e}</div>`).join('')}
+                        </div>
+                    ` : ''}
+                `;
+            }
+
+            return `
+                <div style="background:white;border-radius:12px;padding:24px;box-shadow:0 1px 3px rgba(0,0,0,0.1);margin-bottom:24px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <span style="font-size:14px;font-weight:600;color:#1f2937;">处理流水线</span>
+                            <span class="status-badge" style="background:${stepColors[pipeline.step]}20;color:${stepColors[pipeline.step]};">${stepLabels[pipeline.step]}</span>
+                        </div>
+                        <span style="font-size:13px;color:#6b7280;">${pipeline.current} / ${pipeline.total}</span>
+                    </div>
+                    <div style="width:100%;height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden;">
+                        <div style="height:100%;width:${progressPercent}%;background:${stepColors[pipeline.step]};border-radius:4px;transition:width 0.3s;"></div>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;margin-top:8px;">
+                        ${steps.map((s, i) => `
+                            <div style="display:flex;align-items:center;gap:4px;font-size:12px;${pipeline.step === 'done' || currentIdx > i ? 'color:#059669;' : currentIdx === i ? 'color:' + stepColors[s] + ';font-weight:600;' : 'color:#9ca3af;'}">
+                                ${pipeline.step === 'done' || currentIdx > i ? '✓' : currentIdx === i ? '●' : '○'} ${stepLabels[s].substring(2)}
+                            </div>
+                        `).join('')}
+                    </div>
+                    ${resultHtml}
+                    ${pipeline.step === 'done' ? `
+                        <div style="display:flex;justify-content:center;gap:12px;margin-top:16px;">
+                            <button class="btn-primary btn-small" onclick="navigateTo('database')">🗄️ 查看案例库</button>
+                            <button class="btn-secondary btn-small" onclick="pipeline.step='idle';files=[];parsedDocuments=[];render();">继续上传新文件</button>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function renderUpload() {
+            let filesHtml = '';
+            const hasNoApiKey = !getSelectedApi().apiKey;
+
+            if (files.length > 0 && !pipeline.running && pipeline.step === 'idle') {
+                const hasParsedDocs = parsedDocuments.some(d => d && d.status === 'done');
+                const hasAiResults = parsedDocuments.some(d => d && d.aiResult);
+                
+                filesHtml = `
+                    <div class="file-list">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                            <h3 style="font-weight:600;color:#1f2937;">已选择文件 (${files.length})</h3>
+                            <div style="display:flex;gap:8px;">
+                                <button class="btn-primary btn-small" onclick="parseAllFiles()">
+                                    📄 第一步：解析文件
+                                </button>
+                                <button class="btn-primary btn-small" onclick="extractAllWithAI()" ${hasNoApiKey || !hasParsedDocs ? 'disabled' : ''}>
+                                    🤖 第二步：AI提取
+                                </button>
+                                <button class="btn-primary btn-small" onclick="saveAllToDatabase()" ${!hasAiResults ? 'disabled' : ''}>
+                                    💾 第三步：保存入库
+                                </button>
+                            </div>
+                        </div>
+                        ${hasNoApiKey ? '<div class="alert alert-warning" style="margin-bottom:16px;">⚠️ 请先在"设置"页面配置API Key，才能使用AI提取功能</div>' : ''}
+                        ${files.map((f, i) => {
+                            const doc = parsedDocuments[i];
+                            let statusHtml = '';
+                            if (doc) {
+                                if (doc.status === 'done') {
+                                    statusHtml = '<span class="status-badge status-done">✓ 已解析</span>';
+                                    if (doc.aiStatus === 'processing') {
+                                        statusHtml += ' <span class="status-badge status-parsing">AI分析中...</span>';
+                                    } else if (doc.aiStatus === 'done' || doc.aiResult) {
+                                        statusHtml += ' <span class="status-badge status-done">✓ AI已提取</span>';
+                                    } else if (doc.aiStatus === 'error') {
+                                        statusHtml += ' <span class="status-badge status-error">AI失败</span>';
+                                    }
+                                } else if (doc.status === 'error') {
+                                    statusHtml = '<span class="status-badge status-error">✗ 失败</span>';
+                                }
+                            }
+                            return `
+                                <div class="file-item" draggable="true" data-file-index="${i}">
+                                    <div class="file-info">
+                                        <span style="color:#9ca3af;font-size:16px;cursor:grab;">☰</span>
+                                        <span class="file-icon">${f.name.endsWith('.txt') ? '📝' : f.name.endsWith('.pdf') ? '📕' : '📄'}</span>
+                                        <div>
+                                            <div class="file-name">${f.name}</div>
+                                            <div class="file-size">${formatFileSize(f.size)}</div>
+                                        </div>
+                                    </div>
+                                    <div class="file-status">
+                                        ${statusHtml}
+                                        <button class="file-remove" data-index="${i}">删除</button>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+            }
+
+            let previewHtml = '';
+            if (parsedDocuments.length > 0 && !pipeline.running) {
+                const successDocs = parsedDocuments.filter(d => d.status === 'done');
+                if (successDocs.length > 0) {
+                    const selectedDoc = selectedDocIndex >= 0 ? parsedDocuments[selectedDocIndex] : successDocs[0];
+                    previewHtml = `
+                        <div class="preview-section">
+                            <div class="preview-header">
+                                <span class="preview-title">📄 ${selectedDoc.fileName} - 解析结果</span>
+                            </div>
+                            <div class="preview-content">${selectedDoc.fullText}</div>
+                            <div class="preview-meta">
+                                <div class="meta-item">
+                                    <div class="meta-label">字符数</div>
+                                    <div class="meta-value">${selectedDoc.charCount.toLocaleString()}</div>
+                                </div>
+                                <div class="meta-item">
+                                    <div class="meta-label">有效字数</div>
+                                    <div class="meta-value">${selectedDoc.wordCount.toLocaleString()}</div>
+                                </div>
+                                <div class="meta-item">
+                                    <div class="meta-label">提取的关键信息</div>
+                                    <div class="meta-value">${selectedDoc.caseInfo.keywords ? selectedDoc.caseInfo.keywords.length : 0} 项</div>
+                                </div>
+                            </div>
+                            ${selectedDoc.aiResult ? `
+                            <div style="margin-top:16px;padding:20px;background:linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);border-radius:8px;border:1px solid #a7f3d0;">
+                                <h4 style="font-weight:600;color:#065f46;margin-bottom:16px;">🤖 AI智能提取结果</h4>
+                                <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px;">
+                                    <div><span style="color:#6b7280;">案件编号：</span><span style="font-weight:500;">${selectedDoc.aiResult.case_id || '未知'}</span></div>
+                                    <div><span style="color:#6b7280;">案件类型：</span><span style="font-weight:500;">${selectedDoc.aiResult.case_type || '未知'}</span></div>
+                                    <div><span style="color:#6b7280;">原告类型：</span><span style="font-weight:500;">${selectedDoc.aiResult.plaintiff_type || '未知'}</span></div>
+                                    <div><span style="color:#6b7280;">所属行业：</span><span class="badge badge-blue">${selectedDoc.aiResult.industry || '未知'}</span></div>
+                                    <div><span style="color:#6b7280;">涉及税种：</span><span class="badge badge-yellow">${selectedDoc.aiResult.tax_type || '未知'}</span></div>
+                                    <div><span style="color:#6b7280;">风险类型：</span><span class="badge badge-red">${selectedDoc.aiResult.risk_type || '未知'}</span></div>
+                                    <div><span style="color:#6b7280;">判决结果：</span><span class="badge ${selectedDoc.aiResult.judgment_result === '原告败诉' ? 'badge-red' : selectedDoc.aiResult.judgment_result === '原告胜诉' ? 'badge-green' : 'badge-yellow'}">${selectedDoc.aiResult.judgment_result || '未知'}</span></div>
+                                    <div><span style="color:#6b7280;">败诉原因：</span><span style="font-weight:500;">${selectedDoc.aiResult.loss_reason || '不适用'}</span></div>
+                                    <div style="grid-column:span 2;"><span style="color:#6b7280;">争议焦点：</span><span style="font-weight:500;">${selectedDoc.aiResult.dispute_focus || '未知'}</span></div>
+                                    <div style="grid-column:span 2;"><span style="color:#6b7280;">税务机关处理：</span><span style="font-weight:500;">${selectedDoc.aiResult.tax_authority_action || '未知'}</span></div>
+                                    <div><span style="color:#6b7280;">涉案金额：</span><span style="font-weight:500;color:#dc2626;">${selectedDoc.aiResult.amount ? selectedDoc.aiResult.amount + '万元' : '未知'}</span></div>
+                                    <div><span style="color:#6b7280;">审理法院：</span><span style="font-weight:500;">${selectedDoc.aiResult.court || '未知'}</span></div>
+                                    <div><span style="color:#6b7280;">判决日期：</span><span style="font-weight:500;">${selectedDoc.aiResult.judgment_date || '未知'}</span></div>
+                                    <div style="grid-column:span 2;"><span style="color:#6b7280;">关键法条：</span><span style="font-weight:500;font-size:13px;">${selectedDoc.aiResult.key_laws || '未知'}</span></div>
+                                </div>
+                            </div>
+                            ` : ''}
+                        </div>
+                    `;
+                }
+            }
+
+            return `
+                <div class="container">
+                    <h2 class="page-title">上传裁判文书</h2>
+                    <div class="alert alert-info">
+                        💡 支持 .txt, .docx, .doc, .pdf 格式。请按以下步骤操作：<br>
+                        ① 上传文件 → ② 点击"解析文件"提取文本 → ③ 点击"AI提取"智能分析 → ④ 点击"保存入库"存入数据库
+                    </div>
+                    ${renderPipelineProgress()}
+                    ${pipeline.step === 'idle' || pipeline.step === 'done' ? `
+                    <div class="upload-area">
+                        <div class="upload-border" id="dropZone">
+                            <div class="upload-icon">📄</div>
+                            <div class="upload-text">拖拽文件到此处，或点击上传</div>
+                            <div class="upload-hint">支持 .txt, .docx, .doc, .pdf 格式，可批量上传多个文件</div>
+                            <input type="file" id="fileInput" class="file-input" multiple accept=".txt,.docx,.doc,.pdf">
+                            <label for="fileInput" class="file-label">选择文件</label>
+                        </div>
+                    </div>
+                    ` : ''}
+                    ${filesHtml}
+                    ${previewHtml}
+                </div>
+            `;
+        }
+
+        function renderDatabase() {
+            const filteredCases = getFilteredCases();
+            const industries = [...new Set(casesDatabase.map(c => c.industry).filter(Boolean))];
+            const taxTypes = [...new Set(casesDatabase.map(c => c.tax_type).filter(Boolean))];
+            const riskTypes = [...new Set(casesDatabase.map(c => c.risk_type).filter(Boolean))];
+            const results = [...new Set(casesDatabase.map(c => c.judgment_result).filter(Boolean))];
+
+            const totalPages = Math.ceil(filteredCases.length / dbPageSize);
+            if (dbCurrentPage > totalPages) dbCurrentPage = Math.max(1, totalPages);
+            const startIndex = (dbCurrentPage - 1) * dbPageSize;
+            const endIndex = startIndex + dbPageSize;
+            const currentPageCases = filteredCases.slice(startIndex, endIndex);
+
+            return `
+                <div class="container">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+                        <h2 class="page-title" style="margin-bottom:0;">案例数据库</h2>
+                        <div style="display:flex;gap:8px;">
+                            <button class="btn-primary btn-small" onclick="exportToJSON()">📥 导出JSON</button>
+                            <button class="btn-primary btn-small" onclick="exportToCSV()">📥 导出CSV</button>
+                            <button class="btn-secondary btn-small" onclick="clearDatabase()" style="color:#dc2626;border-color:#dc2626;">🗑️ 清空</button>
+                        </div>
+                    </div>
+
+                    <div style="background:white;border-radius:12px;padding:24px;box-shadow:0 1px 3px rgba(0,0,0,0.1);margin-bottom:24px;">
+                        <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;">
+                            <input type="text" placeholder="搜索案件编号、行业、税种..." value="${dbSearchText}"
+                                onchange="dbSearchText=this.value;dbCurrentPage=1;render()"
+                                style="flex:1;min-width:200px;padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;">
+                            <select onchange="dbFilter.industry=this.value;dbCurrentPage=1;render()" style="padding:8px;border:1px solid #d1d5db;border-radius:6px;">
+                                <option value="">所有行业</option>
+                                ${industries.map(i => `<option value="${i}" ${dbFilter.industry === i ? 'selected' : ''}>${i}</option>`).join('')}
+                            </select>
+                            <select onchange="dbFilter.taxType=this.value;dbCurrentPage=1;render()" style="padding:8px;border:1px solid #d1d5db;border-radius:6px;">
+                                <option value="">所有税种</option>
+                                ${taxTypes.map(t => `<option value="${t}" ${dbFilter.taxType === t ? 'selected' : ''}>${t}</option>`).join('')}
+                            </select>
+                            <select onchange="dbFilter.riskType=this.value;dbCurrentPage=1;render()" style="padding:8px;border:1px solid #d1d5db;border-radius:6px;">
+                                <option value="">所有风险类型</option>
+                                ${riskTypes.map(r => `<option value="${r}" ${dbFilter.riskType === r ? 'selected' : ''}>${r}</option>`).join('')}
+                            </select>
+                            <select onchange="dbFilter.result=this.value;dbCurrentPage=1;render()" style="padding:8px;border:1px solid #d1d5db;border-radius:6px;">
+                                <option value="">所有判决结果</option>
+                                ${results.map(r => `<option value="${r}" ${dbFilter.result === r ? 'selected' : ''}>${r}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div style="margin-top:12px;color:#6b7280;font-size:14px;">
+                            共 ${casesDatabase.length} 条记录，当前显示 ${filteredCases.length} 条
+                            ${totalPages > 1 ? `（第 ${dbCurrentPage}/${totalPages} 页）` : ''}
+                        </div>
+                    </div>
+
+                    ${casesDatabase.length === 0 ? `
+                        <div style="background:white;border-radius:12px;padding:48px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+                            <div style="font-size:48px;margin-bottom:16px;">🗄️</div>
+                            <h3 style="font-weight:600;color:#1f2937;margin-bottom:8px;">案例库暂无数据</h3>
+                            <p style="color:#6b7280;margin-bottom:24px;">请先上传裁判文书并进行AI提取，然后保存到数据库</p>
+                            <button class="btn-primary" onclick="navigateTo('upload')">去上传文书</button>
+                        </div>
+                    ` : `
+                        <div style="background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1);overflow:hidden;">
+                            <div style="overflow-x:auto;">
+                                <table class="results-table">
+                                    <thead>
+                                        <tr>
+                                            <th>案件编号</th>
+                                            <th>行业</th>
+                                            <th>涉及税种</th>
+                                            <th>风险类型</th>
+                                            <th>判决结果</th>
+                                            <th>涉案金额</th>
+                                            <th>判决日期</th>
+                                            <th>操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${currentPageCases.map(c => `
+                                            <tr>
+                                                <td style="font-weight:500;">${c.case_id || '-'}</td>
+                                                <td><span class="badge badge-blue">${c.industry || '-'}</span></td>
+                                                <td><span class="badge badge-yellow">${c.tax_type || '-'}</span></td>
+                                                <td><span class="badge badge-red">${c.risk_type || '-'}</span></td>
+                                                <td><span class="badge ${c.judgment_result === '原告败诉' ? 'badge-red' : c.judgment_result === '原告胜诉' ? 'badge-green' : 'badge-yellow'}">${c.judgment_result || '-'}</span></td>
+                                                <td>${c.amount ? c.amount + '万' : '-'}</td>
+                                                <td>${c.judgment_date || '-'}</td>
+                                                <td>
+                                                    <button onclick="showCaseDetail(${c.id})" style="background:#3b82f6;color:white;border:none;border-radius:4px;padding:4px 8px;cursor:pointer;font-size:12px;margin-right:4px;">详情</button>
+                                                    <button onclick="deleteCaseFromDB(${c.id})" style="background:#ef4444;color:white;border:none;border-radius:4px;padding:4px 8px;cursor:pointer;font-size:12px;">删除</button>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        ${totalPages > 1 ? `
+                            <div class="pagination">
+                                <button onclick="dbCurrentPage=1;render()" ${dbCurrentPage === 1 ? 'disabled' : ''}>首页</button>
+                                <button onclick="dbCurrentPage=Math.max(1,dbCurrentPage-1);render()" ${dbCurrentPage === 1 ? 'disabled' : ''}>上一页</button>
+                                <span class="page-info">第 ${dbCurrentPage} / ${totalPages} 页</span>
+                                <button onclick="dbCurrentPage=Math.min(${totalPages},dbCurrentPage+1);render()" ${dbCurrentPage === totalPages ? 'disabled' : ''}>下一页</button>
+                                <button onclick="dbCurrentPage=${totalPages};render()" ${dbCurrentPage === totalPages ? 'disabled' : ''}>末页</button>
+                            </div>
+                        ` : ''}
+                    `}
+                </div>
+            `;
+        }
+
+        function showCaseDetail(id) {
+            const caseItem = casesDatabase.find(c => c.id === id);
+            if (!caseItem) return;
+
+            const modal = document.createElement('div');
+            modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:1000;';
+            modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+
+            modal.innerHTML = `
+                <div style="background:white;border-radius:12px;padding:32px;max-width:800px;max-height:80vh;overflow-y:auto;width:90%;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+                        <h3 style="font-weight:600;font-size:18px;">案件详情</h3>
+                        <button onclick="this.closest('div[style*=fixed]').remove()" style="background:none;border:none;font-size:24px;cursor:pointer;">&times;</button>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px;">
+                        <div><span style="color:#6b7280;">案件编号：</span><span style="font-weight:500;">${caseItem.case_id || '未知'}</span></div>
+                        <div><span style="color:#6b7280;">案件类型：</span><span style="font-weight:500;">${caseItem.case_type || '未知'}</span></div>
+                        <div><span style="color:#6b7280;">原告类型：</span><span style="font-weight:500;">${caseItem.plaintiff_type || '未知'}</span></div>
+                        <div><span style="color:#6b7280;">所属行业：</span><span class="badge badge-blue">${caseItem.industry || '未知'}</span></div>
+                        <div><span style="color:#6b7280;">涉及税种：</span><span class="badge badge-yellow">${caseItem.tax_type || '未知'}</span></div>
+                        <div><span style="color:#6b7280;">风险类型：</span><span class="badge badge-red">${caseItem.risk_type || '未知'}</span></div>
+                        <div style="grid-column:span 2;"><span style="color:#6b7280;">争议焦点：</span><span style="font-weight:500;">${caseItem.dispute_focus || '未知'}</span></div>
+                        <div style="grid-column:span 2;"><span style="color:#6b7280;">税务机关处理：</span><span style="font-weight:500;">${caseItem.tax_authority_action || '未知'}</span></div>
+                        <div><span style="color:#6b7280;">判决结果：</span><span class="badge ${caseItem.judgment_result === '原告败诉' ? 'badge-red' : caseItem.judgment_result === '原告胜诉' ? 'badge-green' : 'badge-yellow'}">${caseItem.judgment_result || '未知'}</span></div>
+                        <div><span style="color:#6b7280;">败诉原因：</span><span style="font-weight:500;">${caseItem.loss_reason || '不适用'}</span></div>
+                        <div><span style="color:#6b7280;">涉案金额：</span><span style="font-weight:500;color:#dc2626;">${caseItem.amount ? caseItem.amount + '万元' : '未知'}</span></div>
+                        <div><span style="color:#6b7280;">审理法院：</span><span style="font-weight:500;">${caseItem.court || '未知'}</span></div>
+                        <div><span style="color:#6b7280;">判决日期：</span><span style="font-weight:500;">${caseItem.judgment_date || '未知'}</span></div>
+                        <div style="grid-column:span 2;"><span style="color:#6b7280;">关键法条：</span><span style="font-weight:500;font-size:13px;">${caseItem.key_laws || '未知'}</span></div>
+                    </div>
+                    ${caseItem.dispute_focus ? `
+                        <div style="margin-top:24px;padding:16px;background:#f9fafb;border-radius:8px;">
+                            <h4 style="font-weight:600;margin-bottom:8px;">案件摘要</h4>
+                            <p style="color:#374151;line-height:1.6;">${caseItem.dispute_focus}</p>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+        }
+
+        function getAnalysisData() {
+            const data = {
+                totalCases: casesDatabase.length,
+                industries: {},
+                taxTypes: {},
+                riskTypes: {},
+                results: {},
+                lossReasons: {},
+                amounts: [],
+                industryRisk: {}
+            };
+
+            casesDatabase.forEach(c => {
+                if (c.industry) data.industries[c.industry] = (data.industries[c.industry] || 0) + 1;
+                if (c.tax_type) data.taxTypes[c.tax_type] = (data.taxTypes[c.tax_type] || 0) + 1;
+                if (c.risk_type) data.riskTypes[c.risk_type] = (data.riskTypes[c.risk_type] || 0) + 1;
+                if (c.judgment_result) data.results[c.judgment_result] = (data.results[c.judgment_result] || 0) + 1;
+                if (c.loss_reason && c.loss_reason !== '不适用') data.lossReasons[c.loss_reason] = (data.lossReasons[c.loss_reason] || 0) + 1;
+                if (c.amount) data.amounts.push(parseFloat(c.amount));
+
+                if (c.industry && c.risk_type) {
+                    const key = `${c.industry}-${c.risk_type}`;
+                    data.industryRisk[key] = (data.industryRisk[key] || 0) + 1;
+                }
+            });
+
+            return data;
+        }
+
+        function destroyAllCharts() {
+            Object.keys(chartInstances).forEach(key => {
+                if (chartInstances[key]) {
+                    chartInstances[key].destroy();
+                    chartInstances[key] = null;
+                }
+            });
+        }
+
+        function renderAnalysis() {
+            const analysisData = getAnalysisData();
+            const totalCases = analysisData.totalCases;
+
+            const lossCount = analysisData.results['原告败诉'] || 0;
+            const lossRate = totalCases > 0 ? Math.round(lossCount / totalCases * 100) : 0;
+            const avgAmount = analysisData.amounts.length > 0 ? Math.round(analysisData.amounts.reduce((a, b) => a + b, 0) / analysisData.amounts.length) : 0;
+            const industryCount = Object.keys(analysisData.industries).length;
+
+            const chartColors = ['#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16'];
+
+            setTimeout(() => {
+                if (typeof Chart !== 'undefined' && totalCases > 0) {
+                    destroyAllCharts();
+
+                    const industryCtx = document.getElementById('industryChart');
+                    if (industryCtx) {
+                        chartInstances.industry = new Chart(industryCtx, {
+                            type: 'doughnut',
+                            data: {
+                                labels: Object.keys(analysisData.industries),
+                                datasets: [{
+                                    data: Object.values(analysisData.industries),
+                                    backgroundColor: chartColors
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                plugins: { legend: { position: 'bottom' } }
+                            }
+                        });
+                    }
+
+                    const riskCtx = document.getElementById('riskChart');
+                    if (riskCtx) {
+                        chartInstances.risk = new Chart(riskCtx, {
+                            type: 'bar',
+                            data: {
+                                labels: Object.keys(analysisData.riskTypes),
+                                datasets: [{
+                                    label: '案例数量',
+                                    data: Object.values(analysisData.riskTypes),
+                                    backgroundColor: '#ef4444'
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                plugins: { legend: { display: false } },
+                                scales: { y: { beginAtZero: true } }
+                            }
+                        });
+                    }
+
+                    const resultCtx = document.getElementById('resultChart');
+                    if (resultCtx) {
+                        chartInstances.result = new Chart(resultCtx, {
+                            type: 'pie',
+                            data: {
+                                labels: Object.keys(analysisData.results),
+                                datasets: [{
+                                    data: Object.values(analysisData.results),
+                                    backgroundColor: ['#10b981', '#ef4444', '#f59e0b', '#6b7280']
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                plugins: { legend: { position: 'bottom' } }
+                            }
+                        });
+                    }
+
+                    const amountCtx = document.getElementById('amountChart');
+                    if (amountCtx && analysisData.amounts.length > 0) {
+                        const ranges = ['0-50万', '50-100万', '100-500万', '500-1000万', '1000万以上'];
+                        const rangeCounts = [0, 0, 0, 0, 0];
+                        analysisData.amounts.forEach(a => {
+                            if (a < 50) rangeCounts[0]++;
+                            else if (a < 100) rangeCounts[1]++;
+                            else if (a < 500) rangeCounts[2]++;
+                            else if (a < 1000) rangeCounts[3]++;
+                            else rangeCounts[4]++;
+                        });
+
+                        chartInstances.amount = new Chart(amountCtx, {
+                            type: 'bar',
+                            data: {
+                                labels: ranges,
+                                datasets: [{
+                                    label: '案例数量',
+                                    data: rangeCounts,
+                                    backgroundColor: '#f59e0b'
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                plugins: { legend: { display: false } },
+                                scales: { y: { beginAtZero: true } }
+                            }
+                        });
+                    }
+                }
+            }, 100);
+
+            return `
+                <div class="container">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+                        <h2 class="page-title" style="margin-bottom:0;">数据分析仪表板</h2>
+                        <div style="display:flex;gap:8px;">
+                            <button class="btn-primary btn-small" onclick="exportAnalysisReport()">📊 导出分析报告</button>
+                        </div>
+                    </div>
+
+                    ${totalCases === 0 ? `
+                        <div class="alert alert-info">
+                            📊 案例库暂无数据。请先上传文书并进行AI提取，然后保存到数据库进行分析。
+                        </div>
+                        <div style="background:white;border-radius:12px;padding:48px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+                            <div style="font-size:48px;margin-bottom:16px;">📈</div>
+                            <h3 style="font-weight:600;color:#1f2937;margin-bottom:8px;">暂无分析数据</h3>
+                            <p style="color:#6b7280;margin-bottom:24px;">上传裁判文书并保存AI提取结果后，即可查看数据分析</p>
+                            <button class="btn-primary" onclick="navigateTo('upload')">去上传文书</button>
+                        </div>
+                    ` : `
+                        <div class="stats-grid">
+                            <div class="stat-card">
+                                <div class="stat-label">总案例数</div>
+                                <div class="stat-value stat-primary">${totalCases}</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">覆盖行业</div>
+                                <div class="stat-value stat-primary">${industryCount}</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">企业败诉率</div>
+                                <div class="stat-value stat-red">${lossRate}%</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">平均涉案金额</div>
+                                <div class="stat-value stat-yellow">${avgAmount}万</div>
+                            </div>
+                        </div>
+
+                        <div class="charts-grid">
+                            <div class="chart-card">
+                                <div class="chart-title">行业分布</div>
+                                <canvas id="industryChart" height="250"></canvas>
+                            </div>
+                            <div class="chart-card">
+                                <div class="chart-title">判决结果分布</div>
+                                <canvas id="resultChart" height="250"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="charts-grid">
+                            <div class="chart-card">
+                                <div class="chart-title">风险类型分布</div>
+                                <canvas id="riskChart" height="250"></canvas>
+                            </div>
+                            <div class="chart-card">
+                                <div class="chart-title">涉案金额分布</div>
+                                <canvas id="amountChart" height="250"></canvas>
+                            </div>
+                        </div>
+
+                        <div style="background:white;border-radius:12px;padding:24px;box-shadow:0 1px 3px rgba(0,0,0,0.1);margin-top:24px;">
+                            <div class="chart-title">详细统计数据</div>
+                            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:24px;">
+                                <div>
+                                    <h4 style="font-weight:600;margin-bottom:12px;">行业分布详情</h4>
+                                    ${Object.entries(analysisData.industries).sort((a, b) => b[1] - a[1]).map(([name, count]) => `
+                                        <div class="bar-item">
+                                            <span class="bar-label">${name}</span>
+                                            <div class="bar-track"><div class="bar-fill bar-fill-blue" style="width:${Math.round(count / totalCases * 100)}%"></div></div>
+                                            <span class="bar-percent">${count} (${Math.round(count / totalCases * 100)}%)</span>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                                <div>
+                                    <h4 style="font-weight:600;margin-bottom:12px;">风险类型详情</h4>
+                                    ${Object.entries(analysisData.riskTypes).sort((a, b) => b[1] - a[1]).map(([name, count]) => `
+                                        <div class="bar-item">
+                                            <span class="bar-label">${name}</span>
+                                            <div class="bar-track"><div class="bar-fill bar-fill-red" style="width:${Math.round(count / totalCases * 100)}%"></div></div>
+                                            <span class="bar-percent">${count} (${Math.round(count / totalCases * 100)}%)</span>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+
+        function exportAnalysisReport() {
+            const data = getAnalysisData();
+            const report = {
+                title: '税务案例分析报告',
+                date: new Date().toISOString(),
+                summary: {
+                    totalCases: data.totalCases,
+                    industryCount: Object.keys(data.industries).length,
+                    lossRate: data.totalCases > 0 ? Math.round((data.results['原告败诉'] || 0) / data.totalCases * 100) : 0,
+                    avgAmount: data.amounts.length > 0 ? Math.round(data.amounts.reduce((a, b) => a + b, 0) / data.amounts.length) : 0
+                },
+                industryDistribution: data.industries,
+                riskTypeDistribution: data.riskTypes,
+                resultDistribution: data.results,
+                lossReasons: data.lossReasons
+            };
+
+            const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `税务分析报告_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function getIndustryReportData(industry) {
+            const industryCases = industry === 'all'
+                ? casesDatabase
+                : casesDatabase.filter(c => c.industry === industry);
+
+            if (industryCases.length === 0) return null;
+
+            const riskTypes = {};
+            const taxTypes = {};
+            const lossReasons = {};
+            const courts = new Set();
+            const dates = [];
+            const amounts = [];
+            const results = { '原告胜诉': 0, '原告败诉': 0, '部分胜诉': 0, '其他': 0 };
+
+            industryCases.forEach(c => {
+                if (c.risk_type) riskTypes[c.risk_type] = (riskTypes[c.risk_type] || 0) + 1;
+                if (c.tax_type) taxTypes[c.tax_type] = (taxTypes[c.tax_type] || 0) + 1;
+                if (c.loss_reason && c.loss_reason !== '不适用') lossReasons[c.loss_reason] = (lossReasons[c.loss_reason] || 0) + 1;
+                if (c.court) courts.add(c.court);
+                if (c.judgment_date) dates.push(c.judgment_date);
+                if (c.amount) amounts.push(parseFloat(c.amount));
+                if (c.judgment_result) {
+                    if (c.judgment_result.includes('胜诉') && !c.judgment_result.includes('败诉')) results['原告胜诉']++;
+                    else if (c.judgment_result.includes('败诉')) results['原告败诉']++;
+                    else if (c.judgment_result.includes('部分')) results['部分胜诉']++;
+                    else results['其他']++;
+                }
+            });
+
+            const sortedRisks = Object.entries(riskTypes)
+                .sort((a, b) => b[1] - a[1])
+                .map(([name, count]) => ({
+                    name,
+                    count,
+                    percent: Math.round(count / industryCases.length * 100)
+                }));
+
+            const topCases = industryCases.slice(0, 5);
+
+            return {
+                industry,
+                caseCount: industryCases.length,
+                courts: Array.from(courts),
+                dates: dates.sort(),
+                amounts,
+                avgAmount: amounts.length > 0 ? Math.round(amounts.reduce((a, b) => a + b, 0) / amounts.length) : 0,
+                riskTypes: sortedRisks,
+                taxTypes: Object.entries(taxTypes).sort((a, b) => b[1] - a[1]),
+                lossReasons: Object.entries(lossReasons).sort((a, b) => b[1] - a[1]),
+                results,
+                lossRate: Math.round((results['原告败诉'] || 0) / industryCases.length * 100),
+                topCases
+            };
+        }
+
+        function generateSuggestions(industry, riskTypes) {
+            const suggestions = [];
+
+            const suggestionMap = {
+                '虚开发票': ['建立供应商准入审核机制', '定期核查进项发票真实性', '完善发票管理制度'],
+                '隐匿收入': ['完善收入确认内部控制', '加强银行账户监管', '规范现金管理制度'],
+                '虚增费用': ['严格费用报销审批流程', '区分个人与企业费用', '加强费用凭证审核'],
+                '关联交易': ['关联交易需符合独立交易原则', '准备同期资料', '合理设定转让定价'],
+                '滥用优惠': ['准确理解税收优惠政策', '做好优惠备案', '留存备查资料'],
+                '收入确认': ['按完工百分比法确认收入', '规范收入确认时点', '加强合同管理'],
+                '土地增值税': ['规范土地增值税清算流程', '准确归集扣除项目', '合理分摊共同成本'],
+                '进项税额': ['确保进项发票合规', '及时认证抵扣', '做好进项转出管理'],
+                '偷税': ['建立健全税务合规体系', '定期进行税务自查', '聘请专业税务顾问'],
+                '逃避追缴欠税': ['及时足额缴纳税款', '避免资金挪用', '配合税务机关检查'],
+                '骗取出口退税': ['严格审核出口业务真实性', '规范退税申报流程', '保留完整出口单证'],
+                '其他': ['加强税务合规培训', '建立风险预警机制', '定期评估税务风险']
+            };
+
+            const industrySuggestions = {
+                '制造业': ['加强原材料采购环节发票管理', '规范生产成本核算', '关注出口退税合规'],
+                '房地产': ['规范土地增值税清算', '关注预售收入确认时点', '加强开发成本归集管理'],
+                '零售业': ['完善收入确认内控', '规范现金交易管理', '关注增值税进项抵扣'],
+                '服务业': ['规范服务收入确认', '关注跨区域税务合规', '加强费用归集管理'],
+                '建筑业': ['按完工百分比法确认收入', '规范分包业务税务处理', '关注增值税预缴管理'],
+                '金融业': ['关注贷款利息收入确认', '规范金融商品转让税务', '加强关联交易管理'],
+                '交通运输': ['规范运输收入确认', '关注跨区域经营税务', '加强进项税额管理'],
+                '信息技术': ['规范软件收入确认', '关注研发费用加计扣除', '加强知识产权税务管理'],
+                '农林牧渔': ['准确适用税收优惠政策', '规范农产品进项抵扣', '加强成本核算管理']
+            };
+
+            riskTypes.forEach(risk => {
+                if (suggestionMap[risk.name]) {
+                    suggestions.push(...suggestionMap[risk.name]);
+                }
+            });
+
+            if (industrySuggestions[industry]) {
+                suggestions.push(...industrySuggestions[industry]);
+            }
+
+            if (suggestions.length === 0) {
+                suggestions.push(
+                    '加强税务合规意识培训',
+                    '定期进行税务风险自查',
+                    '及时关注税收政策变化',
+                    '建立完善的内部控制制度'
+                );
+            }
+
+            return [...new Set(suggestions)].slice(0, 8);
+        }
+
+        function renderReport() {
+            const industries = [...new Set(casesDatabase.map(c => c.industry).filter(Boolean))];
+            const hasData = casesDatabase.length > 0;
+            const reportData = hasData ? getIndustryReportData(selectedIndustry === 'all' ? 'all' : selectedIndustry) : null;
+
+            return `
+                <div class="container">
+                    <div class="report-header">
+                        <h2 class="page-title" style="margin-bottom:0;">行业风险报告</h2>
+                        <div style="display:flex;gap:12px;">
+                            <select class="select-box" id="industrySelect" onchange="selectedIndustry=this.value;render()">
+                                <option value="all" ${selectedIndustry === 'all' ? 'selected' : ''}>全部行业</option>
+                                ${industries.map(ind => `<option value="${ind}" ${ind === selectedIndustry ? 'selected' : ''}>${ind}</option>`).join('')}
+                            </select>
+                            ${hasData ? `<button class="btn-primary btn-small" onclick="exportReport()">📥 导出报告</button>` : ''}
+                        </div>
+                    </div>
+
+                    ${!hasData ? `
+                        <div style="background:white;border-radius:12px;padding:48px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+                            <div style="font-size:48px;margin-bottom:16px;">📋</div>
+                            <h3 style="font-weight:600;color:#1f2937;margin-bottom:8px;">暂无数据</h3>
+                            <p style="color:#6b7280;margin-bottom:24px;">请先上传裁判文书并进行AI提取，然后保存到数据库生成报告</p>
+                            <button class="btn-primary" onclick="navigateTo('upload')">去上传文书</button>
+                        </div>
+                    ` : !reportData ? `
+                        <div style="background:white;border-radius:12px;padding:48px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+                            <div style="font-size:48px;margin-bottom:16px;">📊</div>
+                            <h3 style="font-weight:600;color:#1f2937;margin-bottom:8px;">该行业暂无数据</h3>
+                            <p style="color:#6b7280;">请选择其他行业或上传更多文书</p>
+                        </div>
+                    ` : `
+                        <div class="report-card">
+                            <div class="report-title">${selectedIndustry === 'all' ? '全行业' : selectedIndustry}税务风险分析报告</div>
+                            <div class="report-subtitle">基于 ${reportData.caseCount} 份裁判文书的实证分析</div>
+
+                            <div style="margin-bottom:32px;">
+                                <div class="section-title">一、行业概况</div>
+                                <div class="overview-grid">
+                                    <div class="overview-item">
+                                        <div class="overview-label">分析案例数量</div>
+                                        <div class="overview-value">${reportData.caseCount} 份</div>
+                                    </div>
+                                    <div class="overview-item">
+                                        <div class="overview-label">涉及法院</div>
+                                        <div class="overview-value">${reportData.courts.length} 家</div>
+                                    </div>
+                                    <div class="overview-item">
+                                        <div class="overview-label">平均涉案金额</div>
+                                        <div class="overview-value">${reportData.avgAmount} 万元</div>
+                                    </div>
+                                </div>
+                                <div class="overview-grid">
+                                    <div class="overview-item">
+                                        <div class="overview-label">企业败诉率</div>
+                                        <div class="overview-value" style="color:#dc2626;">${reportData.lossRate}%</div>
+                                    </div>
+                                    <div class="overview-item">
+                                        <div class="overview-label">涉及税种</div>
+                                        <div class="overview-value">${reportData.taxTypes.length} 种</div>
+                                    </div>
+                                    <div class="overview-item">
+                                        <div class="overview-label">时间跨度</div>
+                                        <div class="overview-value">${reportData.dates.length > 0 ? reportData.dates[0].substring(0, 4) + '-' + reportData.dates[reportData.dates.length - 1].substring(0, 4) : '未知'}</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="margin-bottom:32px;">
+                                <div class="section-title">二、高发风险类型</div>
+                                ${reportData.riskTypes.length > 0 ? reportData.riskTypes.slice(0, 5).map((risk, i) => `
+                                    <div class="risk-item">
+                                        <div class="risk-number">${i + 1}</div>
+                                        <div>
+                                            <div class="risk-name">${risk.name}（${risk.percent}%）</div>
+                                            <div class="risk-desc">共 ${risk.count} 个案例，主要涉及${reportData.taxTypes.length > 0 ? reportData.taxTypes[0][0] : '税务'}领域</div>
+                                        </div>
+                                    </div>
+                                `).join('') : '<p style="color:#6b7280;">暂无风险类型数据</p>'}
+                            </div>
+
+                            <div style="margin-bottom:32px;">
+                                <div class="section-title">三、涉及税种分布</div>
+                                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;">
+                                    ${reportData.taxTypes.map(([name, count]) => `
+                                        <div style="background:#f9fafb;padding:12px;border-radius:8px;">
+                                            <div style="font-weight:500;">${name}</div>
+                                            <div style="color:#6b7280;font-size:13px;">${count} 个案例 (${Math.round(count / reportData.caseCount * 100)}%)</div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+
+                            <div style="margin-bottom:32px;">
+                                <div class="section-title">四、合规建议</div>
+                                ${generateSuggestions(selectedIndustry, reportData.riskTypes).map(s => `
+                                    <div class="suggestion-item">
+                                        <div class="suggestion-check">✓</div>
+                                        <span>${s}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+
+                            ${reportData.topCases.length > 0 ? `
+                                <div style="margin-bottom:32px;">
+                                    <div class="section-title">五、典型案例</div>
+                                    <div style="overflow-x:auto;">
+                                        <table class="results-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>案件编号</th>
+                                                    <th>风险类型</th>
+                                                    <th>涉及税种</th>
+                                                    <th>判决结果</th>
+                                                    <th>涉案金额</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                ${reportData.topCases.map(c => `
+                                                    <tr>
+                                                        <td style="font-weight:500;">${c.case_id || '-'}</td>
+                                                        <td><span class="badge badge-red">${c.risk_type || '-'}</span></td>
+                                                        <td><span class="badge badge-yellow">${c.tax_type || '-'}</span></td>
+                                                        <td><span class="badge ${c.judgment_result && c.judgment_result.includes('败诉') ? 'badge-red' : 'badge-green'}">${c.judgment_result || '-'}</span></td>
+                                                        <td>${c.amount ? c.amount + '万' : '-'}</td>
+                                                    </tr>
+                                                `).join('')}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            ` : ''}
+
+                            <div class="report-actions">
+                                <button class="btn-primary" onclick="exportReport()">📥 导出报告</button>
+                                <button class="btn-secondary" onclick="navigateTo('analysis')">📊 查看数据分析</button>
+                            </div>
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+
+        function exportReport() {
+            const reportData = getIndustryReportData(selectedIndustry === 'all' ? 'all' : selectedIndustry);
+            if (!reportData) {
+                alert('暂无数据可导出');
+                return;
+            }
+
+            const suggestions = generateSuggestions(selectedIndustry, reportData.riskTypes);
+
+            const report = {
+                title: `${selectedIndustry === 'all' ? '全行业' : selectedIndustry}税务风险分析报告`,
+                date: new Date().toISOString(),
+                summary: {
+                    caseCount: reportData.caseCount,
+                    courtCount: reportData.courts.length,
+                    avgAmount: reportData.avgAmount,
+                    lossRate: reportData.lossRate
+                },
+                riskTypes: reportData.riskTypes,
+                taxTypes: reportData.taxTypes,
+                lossReasons: reportData.lossReasons,
+                suggestions: suggestions,
+                cases: reportData.topCases
+            };
+
+            const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${selectedIndustry === 'all' ? '全行业' : selectedIndustry}税务风险报告_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ==================== 统计分析函数 ====================
+        
+        function prepareAnalysisData() {
+            return casesDatabase.map(c => ({
+                is_loss: c.judgment_result && c.judgment_result.includes('败诉') ? 1 : 0,
+                industry: c.industry || '未知',
+                tax_type: c.tax_type || '未知',
+                risk_type: c.risk_type || '未知',
+                amount: parseFloat(c.amount) || 0,
+                is_company: c.plaintiff_type === '企业' ? 1 : 0,
+                year: parseInt(c.judgment_date ? c.judgment_date.substring(0, 4) : '2022') || 2022
+            })).filter(d => d.industry !== '未知' && d.tax_type !== '未知');
+        }
+
+        function descriptiveStats(data) {
+            const numericVars = ['is_loss', 'amount', 'is_company', 'year'];
+            const stats = {};
+            
+            numericVars.forEach(varName => {
+                const values = data.map(d => d[varName]).filter(v => v !== null && v !== undefined && !isNaN(v));
+                if (values.length === 0) return;
+                
+                const n = values.length;
+                const mean = values.reduce((a, b) => a + b, 0) / n;
+                const variance = values.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / (n - 1);
+                const std = Math.sqrt(variance);
+                const sorted = [...values].sort((a, b) => a - b);
+                const min = sorted[0];
+                const max = sorted[n - 1];
+                const median = n % 2 === 0 ? (sorted[n/2 - 1] + sorted[n/2]) / 2 : sorted[Math.floor(n/2)];
+                
+                stats[varName] = { n, mean, std, min, max, median };
+            });
+            
+            return stats;
+        }
+
+        function createDummyVariables(data, catVars) {
+            const dummies = {};
+            catVars.forEach(varName => {
+                const categories = [...new Set(data.map(d => d[varName]))].filter(Boolean);
+                categories.forEach(cat => {
+                    const dummyName = `${varName}_${cat}`;
+                    dummies[dummyName] = data.map(d => d[varName] === cat ? 1 : 0);
+                });
+            });
+            return dummies;
+        }
+
+        function matrixTranspose(A) {
+            const rows = A.length;
+            const cols = A[0].length;
+            const AT = Array.from({ length: cols }, () => Array(rows));
+            for (let i = 0; i < rows; i++) {
+                for (let j = 0; j < cols; j++) {
+                    AT[j][i] = A[i][j];
+                }
+            }
+            return AT;
+        }
+
+        function matrixMultiply(A, B) {
+            const rowsA = A.length;
+            const colsA = A[0].length;
+            const colsB = B[0].length;
+            const C = Array.from({ length: rowsA }, () => Array(colsB).fill(0));
+            for (let i = 0; i < rowsA; i++) {
+                for (let j = 0; j < colsB; j++) {
+                    for (let k = 0; k < colsA; k++) {
+                        C[i][j] += A[i][k] * B[k][j];
+                    }
+                }
+            }
+            return C;
+        }
+
+        function matrixInverse(A) {
+            const n = A.length;
+            const I = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => i === j ? 1 : 0));
+            const M = A.map(row => [...row]);
+            
+            for (let i = 0; i < n; i++) {
+                let maxRow = i;
+                for (let k = i + 1; k < n; k++) {
+                    if (Math.abs(M[k][i]) > Math.abs(M[maxRow][i])) maxRow = k;
+                }
+                [M[i], M[maxRow]] = [M[maxRow], M[i]];
+                [I[i], I[maxRow]] = [I[maxRow], I[i]];
+                
+                const pivot = M[i][i];
+                for (let j = 0; j < n; j++) {
+                    M[i][j] /= pivot;
+                    I[i][j] /= pivot;
+                }
+                
+                for (let k = 0; k < n; k++) {
+                    if (k !== i) {
+                        const factor = M[k][i];
+                        for (let j = 0; j < n; j++) {
+                            M[k][j] -= factor * M[i][j];
+                            I[k][j] -= factor * I[i][j];
+                        }
+                    }
+                }
+            }
+            return I;
+        }
+
+        function runOLSRegression(y, X) {
+            const n = y.length;
+            const k = X[0].length;
+            
+            const XT = matrixTranspose(X);
+            const XTX = matrixMultiply(XT, X);
+            const XTX_inv = matrixInverse(XTX);
+            const XTy = matrixMultiply(XT, y.map(v => [v]));
+            const beta = matrixMultiply(XTX_inv, XTy);
+            
+            const yHat = matrixMultiply(X, beta);
+            const residuals = y.map((yi, i) => yi - yHat[i][0]);
+            const RSS = residuals.reduce((a, b) => a + b * b, 0);
+            const yMean = y.reduce((a, b) => a + b, 0) / n;
+            const TSS = y.reduce((a, b) => a + Math.pow(b - yMean, 2), 0);
+            const R2 = 1 - RSS / TSS;
+            const adjR2 = 1 - (1 - R2) * (n - 1) / (n - k);
+            
+            const MSE = RSS / (n - k);
+            const se = XTX_inv.map((row, i) => Math.sqrt(MSE * row[i]));
+            const tValues = beta.map((b, i) => b[0] / se[i]);
+            const pValues = tValues.map(t => {
+                const x = (n - k) / ((n - k) + t * t);
+                return 1 - x;
+            });
+            
+            const F = ((TSS - RSS) / (k - 1)) / (RSS / (n - k));
+            const FpValue = 1 / (1 + F * (k - 1) / (n - k));
+            
+            return {
+                coefficients: beta.map(b => b[0]),
+                standardErrors: se,
+                tValues,
+                pValues,
+                R2,
+                adjR2,
+                F,
+                FpValue,
+                nobs: n,
+                df: n - k,
+                residuals
+            };
+        }
+
+        function runLogisticRegression(y, X) {
+            const n = y.length;
+            const k = X[0].length;
+            
+            let beta = Array(k).fill(0);
+            const learningRate = 0.01;
+            const iterations = 1000;
+            
+            for (let iter = 0; iter < iterations; iter++) {
+                const gradient = Array(k).fill(0);
+                
+                for (let i = 0; i < n; i++) {
+                    let z = 0;
+                    for (let j = 0; j < k; j++) {
+                        z += beta[j] * X[i][j];
+                    }
+                    const p = 1 / (1 + Math.exp(-z));
+                    const error = y[i] - p;
+                    
+                    for (let j = 0; j < k; j++) {
+                        gradient[j] += error * X[i][j];
+                    }
+                }
+                
+                for (let j = 0; j < k; j++) {
+                    beta[j] += learningRate * gradient[j] / n;
+                }
+            }
+            
+            let LL = 0;
+            let LL_null = 0;
+            const yMean = y.reduce((a, b) => a + b, 0) / n;
+            
+            for (let i = 0; i < n; i++) {
+                let z = 0;
+                for (let j = 0; j < k; j++) {
+                    z += beta[j] * X[i][j];
+                }
+                const p = 1 / (1 + Math.exp(-z));
+                LL += y[i] * Math.log(p + 1e-10) + (1 - y[i]) * Math.log(1 - p + 1e-10);
+                LL_null += y[i] * Math.log(yMean + 1e-10) + (1 - y[i]) * Math.log(1 - yMean + 1e-10);
+            }
+            
+            const pseudoR2 = 1 - LL / LL_null;
+            const LR = -2 * (LL_null - LL);
+            
+            const se = beta.map((b, i) => {
+                let hessian = 0;
+                for (let j = 0; j < n; j++) {
+                    let z = 0;
+                    for (let m = 0; m < k; m++) z += beta[m] * X[j][m];
+                    const p = 1 / (1 + Math.exp(-z));
+                    hessian += X[j][i] * X[j][i] * p * (1 - p);
+                }
+                return Math.sqrt(1 / (hessian + 1e-10));
+            });
+            
+            const zValues = beta.map((b, i) => b / se[i]);
+            const pValues = zValues.map(z => {
+                const absZ = Math.abs(z);
+                return 2 * (1 - 0.5 * (1 + Math.erf(absZ / Math.sqrt(2))));
+            });
+            
+            const OR = beta.map(b => Math.exp(b));
+            
+            return {
+                coefficients: beta,
+                standardErrors: se,
+                zValues,
+                pValues,
+                OR,
+                pseudoR2,
+                LR,
+                LL,
+                nobs: n
+            };
+        }
+
+        // 实证分析页面
+        let regressionStep = 1;
+        let regressionConfig = {
+            yVar: 'is_loss',
+            xVars: ['industry', 'tax_type', 'risk_type'],
+            modelType: 'logit'
+        };
+        let regressionResult = null;
+
+        function renderRegression() {
+            const data = prepareAnalysisData();
+            const hasData = data.length >= 10;
+
+            return `
+                <div class="container" style="max-width:1000px;">
+                    <h2 class="page-title">📊 实证分析</h2>
+                    
+                    ${!hasData ? `
+                        <div class="alert alert-warning">
+                            ⚠️ 案例库数据不足（当前 ${data.length} 条，建议至少 10 条）。请先上传更多文书并进行AI提取。
+                        </div>
+                        <div style="background:white;border-radius:12px;padding:48px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+                            <div style="font-size:48px;margin-bottom:16px;">📈</div>
+                            <h3 style="font-weight:600;color:#1f2937;margin-bottom:8px;">数据不足</h3>
+                            <p style="color:#6b7280;margin-bottom:24px;">实证分析需要足够的样本量才能得出可靠的结论</p>
+                            <button class="btn-primary" onclick="navigateTo('upload')">去上传文书</button>
+                        </div>
+                    ` : `
+                        <div style="display:flex;gap:8px;margin-bottom:24px;">
+                            <button class="${regressionStep === 1 ? 'btn-primary' : 'btn-secondary'} btn-small" onclick="regressionStep=1;render()">1. 选择变量</button>
+                            <button class="${regressionStep === 2 ? 'btn-primary' : 'btn-secondary'} btn-small" onclick="regressionStep=2;render()">2. 选择模型</button>
+                            <button class="${regressionStep === 3 ? 'btn-primary' : 'btn-secondary'} btn-small" onclick="regressionStep=3;render()">3. 分析结果</button>
+                        </div>
+
+                        ${regressionStep === 1 ? renderVariableSelection(data) : ''}
+                        ${regressionStep === 2 ? renderModelSelection() : ''}
+                        ${regressionStep === 3 ? renderRegressionResults() : ''}
+                    `}
+                </div>
+            `;
+        }
+
+        function renderVariableSelection(data) {
+            const sampleData = data[0];
+            const allVars = Object.keys(sampleData);
+            
+            return `
+                <div style="background:white;border-radius:12px;padding:24px;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+                    <h3 style="font-weight:600;margin-bottom:16px;">第一步：选择变量</h3>
+                    
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+                        <div>
+                            <h4 style="font-weight:500;margin-bottom:12px;">因变量 (Y)</h4>
+                            <select id="yVarSelect" onchange="regressionConfig.yVar=this.value;render()" 
+                                style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;">
+                                <option value="is_loss" ${regressionConfig.yVar === 'is_loss' ? 'selected' : ''}>是否败诉 (is_loss)</option>
+                                <option value="amount" ${regressionConfig.yVar === 'amount' ? 'selected' : ''}>涉案金额 (amount)</option>
+                            </select>
+                            <p style="font-size:12px;color:#6b7280;margin-top:8px;">
+                                ${regressionConfig.yVar === 'is_loss' ? '二元变量，适合Logistic回归' : '连续变量，适合OLS回归'}
+                            </p>
+                        </div>
+                        
+                        <div>
+                            <h4 style="font-weight:500;margin-bottom:12px;">自变量 (X)</h4>
+                            <div style="display:flex;flex-direction:column;gap:8px;">
+                                ${['industry', 'tax_type', 'risk_type', 'amount', 'is_company', 'year'].map(v => `
+                                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                                        <input type="checkbox" value="${v}" 
+                                            ${regressionConfig.xVars.includes(v) ? 'checked' : ''}
+                                            onchange="toggleXVar('${v}')">
+                                        <span>${v === 'is_loss' ? '是否败诉' : v === 'is_company' ? '原告为企业' : v}</span>
+                                    </label>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top:24px;padding:16px;background:#f9fafb;border-radius:8px;">
+                        <h4 style="font-weight:500;margin-bottom:8px;">数据预览</h4>
+                        <p style="font-size:13px;color:#6b7280;">样本量: ${data.length} 条</p>
+                        <p style="font-size:13px;color:#6b7280;">行业分布: ${[...new Set(data.map(d => d.industry))].join(', ')}</p>
+                        <p style="font-size:13px;color:#6b7280;">税种分布: ${[...new Set(data.map(d => d.tax_type))].join(', ')}</p>
+                    </div>
+                    
+                    <div style="margin-top:16px;text-align:right;">
+                        <button class="btn-primary" onclick="regressionStep=2;render()">下一步：选择模型 →</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function toggleXVar(varName) {
+            const index = regressionConfig.xVars.indexOf(varName);
+            if (index >= 0) {
+                regressionConfig.xVars.splice(index, 1);
+            } else {
+                regressionConfig.xVars.push(varName);
+            }
+            render();
+        }
+
+        function renderModelSelection() {
+            const isBinary = regressionConfig.yVar === 'is_loss';
+            
+            return `
+                <div style="background:white;border-radius:12px;padding:24px;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+                    <h3 style="font-weight:600;margin-bottom:16px;">第二步：选择模型</h3>
+                    
+                    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:24px;">
+                        <div onclick="regressionConfig.modelType='ols';render()" 
+                            style="padding:16px;border:2px solid ${regressionConfig.modelType === 'ols' ? '#1e40af' : '#e5e7eb'};border-radius:8px;cursor:pointer;${regressionConfig.modelType === 'ols' ? 'background:#eff6ff;' : ''}">
+                            <div style="font-weight:600;margin-bottom:4px;">OLS 线性回归</div>
+                            <div style="font-size:13px;color:#6b7280;">适用于连续因变量（如涉案金额）</div>
+                            ${!isBinary ? '<div style="font-size:12px;color:#059669;margin-top:4px;">✓ 推荐</div>' : ''}
+                        </div>
+                        <div onclick="regressionConfig.modelType='logit';render()" 
+                            style="padding:16px;border:2px solid ${regressionConfig.modelType === 'logit' ? '#1e40af' : '#e5e7eb'};border-radius:8px;cursor:pointer;${regressionConfig.modelType === 'logit' ? 'background:#eff6ff;' : ''}">
+                            <div style="font-weight:600;margin-bottom:4px;">Logistic 回归</div>
+                            <div style="font-size:13px;color:#6b7280;">适用于二元因变量（如是否败诉）</div>
+                            ${isBinary ? '<div style="font-size:12px;color:#059669;margin-top:4px;">✓ 推荐</div>' : ''}
+                        </div>
+                    </div>
+                    
+                    <div style="padding:16px;background:#f9fafb;border-radius:8px;margin-bottom:16px;">
+                        <h4 style="font-weight:500;margin-bottom:8px;">当前配置</h4>
+                        <p style="font-size:13px;color:#6b7280;">因变量: <strong>${regressionConfig.yVar}</strong></p>
+                        <p style="font-size:13px;color:#6b7280;">自变量: <strong>${regressionConfig.xVars.join(', ')}</strong></p>
+                        <p style="font-size:13px;color:#6b7280;">模型: <strong>${regressionConfig.modelType === 'ols' ? 'OLS线性回归' : 'Logistic回归'}</strong></p>
+                    </div>
+                    
+                    <div style="display:flex;justify-content:space-between;">
+                        <button class="btn-secondary" onclick="regressionStep=1;render()">← 上一步</button>
+                        <button class="btn-primary" onclick="runRegressionAnalysis()">运行分析 →</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function runRegressionAnalysis() {
+            const data = prepareAnalysisData();
+            
+            const y = data.map(d => d[regressionConfig.yVar]).filter(v => !isNaN(v));
+            const validIndices = data.map((d, i) => !isNaN(d[regressionConfig.yVar]) ? i : -1).filter(i => i >= 0);
+            const validData = validIndices.map(i => data[i]);
+            
+            let X = [];
+            const varNames = ['const'];
+            
+            validData.forEach((d, i) => {
+                X.push([1]);
+            });
+            
+            regressionConfig.xVars.forEach(v => {
+                if (['amount', 'is_company', 'year'].includes(v)) {
+                    validData.forEach((d, i) => {
+                        X[i].push(d[v] || 0);
+                    });
+                    varNames.push(v);
+                } else {
+                    const categories = [...new Set(validData.map(d => d[v]))].filter(Boolean).slice(1);
+                    categories.forEach(cat => {
+                        validData.forEach((d, i) => {
+                            X[i].push(d[v] === cat ? 1 : 0);
+                        });
+                        varNames.push(`${v}_${cat}`);
+                    });
+                }
+            });
+            
+            if (regressionConfig.modelType === 'ols') {
+                regressionResult = runOLSRegression(y, X);
+            } else {
+                regressionResult = runLogisticRegression(y, X);
+            }
+            regressionResult.varNames = varNames;
+            regressionResult.modelType = regressionConfig.modelType;
+            regressionResult.yVar = regressionConfig.yVar;
+            
+            regressionStep = 3;
+            render();
+        }
+
+        function renderRegressionResults() {
+            if (!regressionResult) {
+                return `
+                    <div style="background:white;border-radius:12px;padding:48px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+                        <div style="font-size:48px;margin-bottom:16px;">📊</div>
+                        <h3 style="font-weight:600;color:#1f2937;margin-bottom:8px;">尚未运行分析</h3>
+                        <p style="color:#6b7280;margin-bottom:24px;">请先完成变量选择和模型配置</p>
+                        <button class="btn-primary" onclick="regressionStep=1;render()">开始配置</button>
+                    </div>
+                `;
+            }
+            
+            const r = regressionResult;
+            const isOLS = r.modelType === 'ols';
+            
+            const getSignificance = (p) => {
+                if (p < 0.01) return '***';
+                if (p < 0.05) return '**';
+                if (p < 0.1) return '*';
+                return '';
+            };
+            
+            const sigColor = (p) => {
+                if (p < 0.01) return '#dc2626';
+                if (p < 0.05) return '#ea580c';
+                if (p < 0.1) return '#ca8a04';
+                return '#6b7280';
+            };
+            
+            return `
+                <div style="background:white;border-radius:12px;padding:24px;box-shadow:0 1px 3px rgba(0,0,0,0.1);margin-bottom:24px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                        <h3 style="font-weight:600;">分析结果</h3>
+                        <div style="display:flex;gap:8px;">
+                            <button class="btn-secondary btn-small" onclick="regressionStep=2;render()">← 修改配置</button>
+                            <button class="btn-primary btn-small" onclick="getAIRegressionInterpretation()">🤖 AI解读</button>
+                            <button class="btn-primary btn-small" onclick="exportRegressionReport()">📥 导出报告</button>
+                        </div>
+                    </div>
+                    
+                    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;">
+                        <div style="background:#f9fafb;padding:12px;border-radius:8px;">
+                            <div style="font-size:12px;color:#6b7280;">样本量</div>
+                            <div style="font-size:20px;font-weight:600;">${r.nobs}</div>
+                        </div>
+                        <div style="background:#f9fafb;padding:12px;border-radius:8px;">
+                            <div style="font-size:12px;color:#6b7280;">${isOLS ? 'R²' : '伪R²'}</div>
+                            <div style="font-size:20px;font-weight:600;">${isOLS ? r.R2.toFixed(4) : r.pseudoR2.toFixed(4)}</div>
+                        </div>
+                        <div style="background:#f9fafb;padding:12px;border-radius:8px;">
+                            <div style="font-size:12px;color:#6b7280;">${isOLS ? 'F统计量' : 'LR统计量'}</div>
+                            <div style="font-size:20px;font-weight:600;">${isOLS ? r.F.toFixed(2) : r.LR.toFixed(2)}</div>
+                        </div>
+                        <div style="background:#f9fafb;padding:12px;border-radius:8px;">
+                            <div style="font-size:12px;color:#6b7280;">模型</div>
+                            <div style="font-size:16px;font-weight:600;">${isOLS ? 'OLS' : 'Logit'}</div>
+                        </div>
+                    </div>
+                    
+                    <div style="overflow-x:auto;">
+                        <table class="results-table">
+                            <thead>
+                                <tr>
+                                    <th>变量</th>
+                                    <th>系数</th>
+                                    <th>标准误</th>
+                                    <th>${isOLS ? 't值' : 'z值'}</th>
+                                    <th>p值</th>
+                                    <th>显著性</th>
+                                    ${!isOLS ? '<th>OR</th>' : ''}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${r.varNames.map((name, i) => `
+                                    <tr>
+                                        <td style="font-weight:500;">${name}</td>
+                                        <td>${r.coefficients[i].toFixed(4)}</td>
+                                        <td>${r.standardErrors[i].toFixed(4)}</td>
+                                        <td>${isOLS ? r.tValues[i].toFixed(3) : r.zValues[i].toFixed(3)}</td>
+                                        <td style="color:${sigColor(r.pValues[i])};font-weight:500;">${r.pValues[i].toFixed(4)}</td>
+                                        <td style="color:${sigColor(r.pValues[i])};font-weight:600;">${getSignificance(r.pValues[i])}</td>
+                                        ${!isOLS ? `<td>${r.OR[i].toFixed(4)}</td>` : ''}
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div style="margin-top:16px;font-size:12px;color:#6b7280;">
+                        *** p&lt;0.01, ** p&lt;0.05, * p&lt;0.1
+                    </div>
+                </div>
+                
+                <div id="aiInterpretation" style="background:white;border-radius:12px;padding:24px;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+                    <h3 style="font-weight:600;margin-bottom:16px;">🤖 AI智能解读</h3>
+                    <div id="aiInterpretationContent">
+                        <p style="color:#6b7280;">点击"AI解读"按钮，让AI为您分析回归结果</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function getAIRegressionInterpretation() {
+            if (!regressionResult) return;
+            
+            const r = regressionResult;
+            const isOLS = r.modelType === 'ols';
+            
+            let resultText = `模型类型: ${isOLS ? 'OLS线性回归' : 'Logistic回归'}\n`;
+            resultText += `因变量: ${r.yVar}\n`;
+            resultText += `样本量: ${r.nobs}\n`;
+            resultText += `${isOLS ? 'R²' : '伪R²'}: ${isOLS ? r.R2.toFixed(4) : r.pseudoR2.toFixed(4)}\n`;
+            resultText += `${isOLS ? 'F统计量' : 'LR统计量'}: ${isOLS ? r.F.toFixed(2) : r.LR.toFixed(2)}\n\n`;
+            resultText += `变量\t系数\t标准误\tp值\t显著性\n`;
+            
+            const getSig = (p) => p < 0.01 ? '***' : p < 0.05 ? '**' : p < 0.1 ? '*' : '';
+            r.varNames.forEach((name, i) => {
+                resultText += `${name}\t${r.coefficients[i].toFixed(4)}\t${r.standardErrors[i].toFixed(4)}\t${r.pValues[i].toFixed(4)}\t${getSig(r.pValues[i])}\n`;
+            });
+            
+            const content = document.getElementById('aiInterpretationContent');
+            content.innerHTML = '<div class="alert alert-info">正在调用AI分析...</div>';
+            
+            try {
+                const prompt = `你是一位计量经济学专家。请解读以下回归分析结果，用通俗易懂的语言解释：
+
+1. 模型整体是否显著？
+2. 哪些变量是显著的？它们的经济含义是什么？
+3. 哪些变量不显著？可能的原因是什么？
+4. 有什么政策建议？
+
+回归结果：
+${resultText}`;
+                
+                const aiResult = await callAIForText(prompt);
+                content.innerHTML = `<div style="line-height:1.8;white-space:pre-wrap;">${aiResult}</div>`;
+            } catch (err) {
+                content.innerHTML = `<div class="alert alert-error">AI解读失败: ${err.message}</div>`;
+            }
+        }
+
+        function exportRegressionReport() {
+            if (!regressionResult) return;
+            
+            const r = regressionResult;
+            const isOLS = r.modelType === 'ols';
+            const getSig = (p) => p < 0.01 ? '***' : p < 0.05 ? '**' : p < 0.1 ? '*' : '';
+            
+            const report = {
+                title: '实证分析报告',
+                date: new Date().toISOString(),
+                model: isOLS ? 'OLS线性回归' : 'Logistic回归',
+                dependentVariable: r.yVar,
+                sampleSize: r.nobs,
+                rSquared: isOLS ? r.R2 : r.pseudoR2,
+                results: r.varNames.map((name, i) => ({
+                    variable: name,
+                    coefficient: r.coefficients[i],
+                    stdError: r.standardErrors[i],
+                    pValue: r.pValues[i],
+                    significance: getSig(r.pValues[i]),
+                    OR: !isOLS ? r.OR[i] : undefined
+                }))
+            };
+            
+            const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `实证分析报告_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function renderSettings() {
+            const currentApi = getSelectedApi();
+            return `
+                <div class="container" style="max-width:900px;">
+                    <h2 class="page-title">API设置</h2>
+                    <div class="alert alert-info">
+                        💡 支持保存多个API配置，可在分析时选择使用。配置仅保存在本地浏览器中。
+                    </div>
+
+                    <div style="display:flex;gap:24px;">
+                        <div style="width:250px;flex-shrink:0;">
+                            <div style="background:white;border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+                                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                                    <h3 style="font-weight:600;font-size:14px;">API配置列表</h3>
+                                    <button onclick="addApiConfig()" style="background:#1e40af;color:white;border:none;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px;">+ 添加</button>
+                                </div>
+                                <div style="display:flex;flex-direction:column;gap:8px;">
+                                    ${apiConfigs.map((config, index) => `
+                                        <div onclick="selectApiConfig(${index})" style="padding:10px 12px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;${index === selectedApiIndex ? 'background:#eff6ff;border:1px solid #3b82f6;' : 'background:#f9fafb;border:1px solid transparent;'}">
+                                            <div style="flex:1;min-width:0;">
+                                                <div style="font-weight:500;font-size:14px;${index === selectedApiIndex ? 'color:#1e40af;' : 'color:#374151;'}">${config.name}</div>
+                                                <div style="font-size:11px;color:#9ca3af;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${config.model || '未配置'}</div>
+                                            </div>
+                                            ${apiConfigs.length > 1 ? `<button onclick="event.stopPropagation();deleteApiConfig(${index})" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:16px;padding:0 4px;">&times;</button>` : ''}
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="flex:1;">
+                            <div style="background:white;border-radius:12px;padding:32px;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+                                <h3 style="font-weight:600;margin-bottom:20px;">编辑配置：${currentApi.name}</h3>
+                                <div style="margin-bottom:20px;">
+                                    <label style="display:block;font-weight:500;color:#374151;margin-bottom:6px;font-size:14px;">配置名称</label>
+                                    <input type="text" id="apiName" value="${currentApi.name}"
+                                        style="width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;"
+                                        placeholder="例如：OpenAI、Kimi">
+                                </div>
+                                <div style="margin-bottom:20px;">
+                                    <label style="display:block;font-weight:500;color:#374151;margin-bottom:6px;font-size:14px;">API Endpoint</label>
+                                    <input type="text" id="apiEndpoint" value="${currentApi.apiEndpoint}"
+                                        style="width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;"
+                                        placeholder="https://api.openai.com/v1">
+                                </div>
+                                <div style="margin-bottom:20px;">
+                                    <label style="display:block;font-weight:500;color:#374151;margin-bottom:6px;font-size:14px;">API Key</label>
+                                    <input type="password" id="apiKey" value="${currentApi.apiKey}"
+                                        style="width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;"
+                                        placeholder="sk-...">
+                                </div>
+                                <div style="margin-bottom:24px;">
+                                    <label style="display:block;font-weight:500;color:#374151;margin-bottom:6px;font-size:14px;">模型名称</label>
+                                    <input type="text" id="apiModel" value="${currentApi.model}"
+                                        style="width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;"
+                                        placeholder="gpt-3.5-turbo">
+                                    <div style="font-size:12px;color:#6b7280;margin-top:4px;">
+                                        常用：gpt-3.5-turbo, gpt-4, moonshot-v1-8k, qwen-turbo
+                                    </div>
+                                </div>
+                                <div style="display:flex;gap:12px;">
+                                    <button class="btn-primary" onclick="saveSettings()">保存当前配置</button>
+                                    <button class="btn-secondary" onclick="testConnection()">测试连接</button>
+                                </div>
+                                <div id="settingsMessage" style="margin-top:16px;"></div>
+                            </div>
+
+                            <div style="background:white;border-radius:12px;padding:24px;box-shadow:0 1px 3px rgba(0,0,0,0.1);margin-top:20px;">
+                                <h3 style="font-weight:600;margin-bottom:16px;font-size:15px;">常见API配置示例</h3>
+                                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+                                    <div style="background:#f9fafb;padding:12px;border-radius:8px;cursor:pointer;" onclick="fillExample('openai')">
+                                        <div style="font-weight:600;font-size:13px;margin-bottom:4px;">OpenAI</div>
+                                        <div style="font-size:11px;color:#6b7280;">gpt-3.5-turbo / gpt-4</div>
+                                    </div>
+                                    <div style="background:#f9fafb;padding:12px;border-radius:8px;cursor:pointer;" onclick="fillExample('kimi')">
+                                        <div style="font-weight:600;font-size:13px;margin-bottom:4px;">Kimi (月之暗面)</div>
+                                        <div style="font-size:11px;color:#6b7280;">moonshot-v1-8k</div>
+                                    </div>
+                                    <div style="background:#f9fafb;padding:12px;border-radius:8px;cursor:pointer;" onclick="fillExample('qwen')">
+                                        <div style="font-weight:600;font-size:13px;margin-bottom:4px;">通义千问</div>
+                                        <div style="font-size:11px;color:#6b7280;">qwen-turbo</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function fillExample(type) {
+            const examples = {
+                openai: { name: 'OpenAI', endpoint: 'https://api.openai.com/v1', model: 'gpt-3.5-turbo' },
+                kimi: { name: 'Kimi', endpoint: 'https://api.moonshot.cn/v1', model: 'moonshot-v1-8k' },
+                qwen: { name: '通义千问', endpoint: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-turbo' }
+            };
+            const example = examples[type];
+            if (example) {
+                document.getElementById('apiName').value = example.name;
+                document.getElementById('apiEndpoint').value = example.endpoint;
+                document.getElementById('apiModel').value = example.model;
+            }
+        }
+
+        function saveSettings() {
+            const currentApi = getSelectedApi();
+            currentApi.name = document.getElementById('apiName').value;
+            currentApi.apiEndpoint = document.getElementById('apiEndpoint').value;
+            currentApi.apiKey = document.getElementById('apiKey').value;
+            currentApi.model = document.getElementById('apiModel').value;
+            saveApiConfigs();
+            const msg = document.getElementById('settingsMessage');
+            msg.innerHTML = '<div class="alert alert-success">✓ 配置已保存</div>';
+            setTimeout(() => { msg.innerHTML = ''; }, 3000);
+            render();
+        }
+
+        async function testConnection() {
+            const msg = document.getElementById('settingsMessage');
+            msg.innerHTML = '<div class="alert alert-info">测试中...</div>';
+            try {
+                const currentApi = getSelectedApi();
+                currentApi.apiEndpoint = document.getElementById('apiEndpoint').value;
+                currentApi.apiKey = document.getElementById('apiKey').value;
+                currentApi.model = document.getElementById('apiModel').value;
+                saveApiConfigs();
+
+                const response = await fetch(`${currentApi.apiEndpoint}/chat/completions`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentApi.apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: currentApi.model,
+                        messages: [{ role: 'user', content: 'Hello' }],
+                        max_tokens: 5
+                    })
+                });
+
+                if (response.ok) {
+                    msg.innerHTML = '<div class="alert alert-success">✓ 连接成功！API配置正确。</div>';
+                } else {
+                    const error = await response.json().catch(() => ({}));
+                    msg.innerHTML = `<div class="alert alert-error">✗ 连接失败: ${error.error?.message || response.status}</div>`;
+                }
+            } catch (err) {
+                msg.innerHTML = `<div class="alert alert-error">✗ 连接失败: ${err.message}</div>`;
+            }
+        }
+
+        function navigateTo(page) {
+            currentPage = page;
+            render();
+        }
+
+        function bindEvents() {
+            const fileInput = document.getElementById('fileInput');
+            if (fileInput && !fileInput._bound) {
+                fileInput._bound = true;
+                fileInput.addEventListener('change', (e) => {
+                    const newFiles = Array.from(e.target.files);
+                    files = [...files, ...newFiles];
+                    render();
+                });
+            }
+
+            const dropZone = document.getElementById('dropZone');
+            if (dropZone && !dropZone._bound) {
+                dropZone._bound = true;
+                dropZone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    dropZone.classList.add('dragover');
+                });
+                dropZone.addEventListener('dragleave', () => {
+                    dropZone.classList.remove('dragover');
+                });
+                dropZone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    dropZone.classList.remove('dragover');
+                    const newFiles = Array.from(e.dataTransfer.files);
+                    files = [...files, ...newFiles];
+                    render();
+                });
+            }
+        }
+
+        render();
+    </script>
+</body>
+</html>
